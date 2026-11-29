@@ -556,33 +556,44 @@ if (history.state?.project) history.back();
 // Op een gsm en een staande tablet staat de tekst onder het beeld. Daar meten we hoeveel plaats de langste
 // tekst nodig heeft (--text-room): het beeld wordt zo nodig kleiner, zodat elke stap op het scherm past.
 // Met minder beweging, of als een stap niet op het scherm past, staan de stappen gewoon onder elkaar.
+// Hoeveel van de pagina je echt ziet. Op een iPhone ligt de balk van Safari onderaan óver de pagina:
+// die strook telt niet mee. 100svh is de hoogte met alle balken zichtbaar; visualViewport is wat je nu ziet.
+const svhProbe = document.createElement('div');
+svhProbe.style.cssText = 'position: fixed; top: 0; width: 0; height: 100svh; visibility: hidden; pointer-events: none;';
+document.body.append(svhProbe);
+
+function visibleHeight() {
+  return Math.min(viewPage.clientHeight, svhProbe.offsetHeight, window.visualViewport ? window.visualViewport.height : Infinity);
+}
+
 function pinProcess() {
   const steps = [...viewStage.querySelectorAll('.process__step')];
   const stack = !lessMotion && steps.length > 0 && !viewProcess.hidden;
   viewProcess.classList.toggle('process--stack', stack);
   viewIntro.classList.toggle('project__intro--stuck', stack);
   if (!stack) return;
+  const visible = visibleHeight();
   // Het project zelf blijft ook staan, zodat stap 1 eroverheen schuift zoals de andere stappen.
   // Is het project hoger dan het scherm (gsm), dan scrolt het eerst tot je de onderkant ziet en blijft het dan staan.
   const pageBottom = parseFloat(getComputedStyle(viewPage).paddingBottom);
-  const introTop = Math.min(viewBar.offsetHeight, viewPage.clientHeight - viewIntro.offsetHeight - pageBottom);
+  const introTop = Math.min(viewBar.offsetHeight, visible - viewIntro.offsetHeight - pageBottom);
   viewIntro.style.setProperty('--intro-top', `${introTop}px`);
   viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
   // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
-  viewProcess.style.setProperty('--stage-height', `${viewPage.clientHeight - viewBar.offsetHeight}px`);
+  viewProcess.style.setProperty('--stage-height', `${visible - viewBar.offsetHeight}px`);
   if (phone.matches) {
     const gap = parseFloat(getComputedStyle(steps[0]).rowGap) || 0;
     const text = Math.max(...steps.map((step) => step.querySelector('.process__text').offsetHeight));
     viewProcess.style.setProperty('--text-room', `${Math.ceil(text + gap)}px`);
   }
   // Elke stap blijft staan in het midden van het scherm onder het kruisje
-  const stage = viewPage.clientHeight - viewBar.offsetHeight;
+  const stage = visible - viewBar.offsetHeight;
   steps.forEach((step) => {
     step.style.setProperty('--step-top', `${viewBar.offsetHeight + Math.max(0, (stage - step.offsetHeight) / 2)}px`);
   });
   // Past een stap toch niet op het scherm (een heel klein, liggend scherm met veel tekst)? Dan liever gewoon
   // onder elkaar dan een stap waarvan je de onderkant nooit ziet.
-  const room = viewPage.clientHeight - viewBar.offsetHeight;
+  const room = visible - viewBar.offsetHeight;
   if (steps.some((step) => step.offsetHeight > room + 1)) {
     viewProcess.classList.remove('process--stack');
     viewIntro.classList.remove('project__intro--stuck');
