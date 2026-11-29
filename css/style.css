@@ -87,6 +87,14 @@ a {
   text-decoration: none;
 }
 
+/* Wie met de Tab toets door de site gaat, ziet een lijn rond het element waar hij staat.
+   :focus-visible: alleen met het toetsenbord, niet na een klik of tik. De lijn krijgt de kleur van de
+   tekst zelf: zwart op de pagina, wit op de knoppen die over een video staan. */
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
 /* Tekst die je selecteert: zwart met witte letters, in plaats van het blauw van de browser */
 ::selection {
   background: var(--black);
@@ -585,7 +593,12 @@ button {
   border: 0;
   background: none;
   cursor: pointer;
-  outline: none;   /* geen rand eromheen als hij focus krijgt */
+}
+
+/* De knoppen zijn ruime onzichtbare vlakken: de lijn sluit hier dichter aan rond het icoon */
+.project__close:focus-visible,
+.project__sound:focus-visible {
+  outline-offset: calc(-8 * var(--u));
 }
 
 .project__close svg,
@@ -687,7 +700,8 @@ button {
     -webkit-appearance: none;
     background: linear-gradient(to right, var(--white) var(--fill), rgb(255 255 255 / 40%) var(--fill)) center / 100% calc(2 * var(--u)) no-repeat;
     cursor: pointer;
-    outline: none;
+    color: var(--white);
+    outline-offset: calc(-12 * var(--u));
     opacity: 0;
     translate: calc(20 * var(--u)) 0;
     clip-path: inset(0 0 0 100%);   /* de lijn groeit van rechts naar links uit het icoon */
