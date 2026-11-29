@@ -859,9 +859,8 @@ button {
 /* Proces: onder het project, buiten het eerste scherm (zie firstScreen in js/project.js).
    Elke stap is een rij zoals het project zelf (.project__intro): een groot beeld en de tekst ernaast,
    met dezelfde maten, witruimte en letters. Het beeld staat altijd links, de tekst rechts.
-   --step-size is de breedte van het beeld: dezelfde formule als --hero-size bij een liggende video (16:9). */
+   --step-size is de breedte van het beeld: dezelfde formule als --hero-size bij het project. */
 .project__process {
-  --step-size: min((100svh - 2 * var(--nav-top) - calc(64 * var(--u))) * 16 / 9, (100vw - 2 * var(--margin)) * 0.58);
   padding: calc(160 * var(--u)) var(--margin) 0;
 }
 
@@ -872,6 +871,8 @@ button {
 }
 
 .process__step {
+  --step-ratio: 16 / 9;   /* een beeld in een ander formaat zet dit zelf (style in work.html), een vierkant ook --step-share: 0.55 zoals het project */
+  --step-size: min((100svh - 2 * var(--nav-top) - calc(64 * var(--u))) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
   display: grid;
   grid-template-columns: var(--step-size) minmax(0, 1fr);
   gap: clamp(calc(48 * var(--u)), 5vw, calc(96 * var(--u)));
