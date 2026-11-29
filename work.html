@@ -73,7 +73,9 @@
 
     <section class="work-grid">
 
-      <!-- Van oud naar nieuw: zet een nieuw project vlak boven "Coming soon". Het nieuwste staat vanzelf in het midden.
+      <!-- Van oud naar nieuw: zet een nieuw project onderaan, na het laatste. Het nieuwste staat vanzelf in het midden.
+           (De lege "Coming soon" kaart is weg: een leeg grijs vlak naast twee projecten trekt de aandacht naar wat er
+           nog niet is. Wil je hem terug? js/work.js en style.css kennen .card--soon nog.)
            Elke video heeft drie bestanden (zie "Video's in de kaarten" in js/work.js):
            src = de gewone versie, voor browsers die het lichtere formaat niet kennen;
            data-hevc = dezelfde video in het lichtere formaat, voor een computer of tablet;
@@ -119,12 +121,6 @@
           </div>
         </div>
       </a>
-
-      <!-- Een kaart die zegt dat er meer komt, altijd als laatste. Je kunt hem niet openen. -->
-      <div class="card card--soon">
-        <div class="card__image placeholder">MORE SOON</div>
-        <h2 class="card__title">Coming soon</h2>
-      </div>
 
     </section>
 
