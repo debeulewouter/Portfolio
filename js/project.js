@@ -552,7 +552,7 @@ if (history.state?.project) history.back();
 
 // Op de computer (en een liggende gsm) blijft elke stap even staan en schuift de volgende eroverheen
 // (zie .process--stack in de CSS; dat doet de browser zelf). Hier zetten we alleen de maten:
-// net onder de rij met het kruisje, en even hoog als het eerste scherm.
+// net onder de rij met het kruisje, en zo hoog als het scherm eronder.
 // Op een gsm rechtop, een staande tablet of met minder beweging staan de stappen gewoon onder elkaar.
 function pinProcess() {
   const steps = viewStage.querySelectorAll('.process__step');
@@ -560,7 +560,8 @@ function pinProcess() {
   viewProcess.classList.toggle('process--stack', stack);
   if (!stack) return;
   viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
-  viewProcess.style.setProperty('--stage-height', `${firstScreen()}px`);
+  // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
+  viewProcess.style.setProperty('--stage-height', `${viewPage.clientHeight - viewBar.offsetHeight}px`);
 }
 
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):

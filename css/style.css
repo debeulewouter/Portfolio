@@ -923,7 +923,8 @@ button {
    een witte achtergrond. Alleen de browser zelf doet dit (sticky), er draait geen script tijdens het scrollen.
    Zonder .process--stack (gsm rechtop, staande tablet, minder beweging) staan de stappen gewoon onder elkaar. */
 .process--stack {
-  padding-top: 0;
+  --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
+  padding-top: var(--nav-top);   /* evenveel wit onder het project als onderaan de pagina */
 }
 
 .process--stack .process__stage {
@@ -931,6 +932,9 @@ button {
 }
 
 .process--stack .process__step {
+  /* Het beeld laat altijd --step-space wit boven en onder, ook een hoog (vierkant) beeld: zo schuift
+     een stap nooit tegen de vorige of tegen het project aan. */
+  --step-size: min((var(--stage-height) - 2 * var(--step-space)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
   position: sticky;
   top: var(--stage-top);
   align-content: center;
