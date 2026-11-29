@@ -20,7 +20,7 @@
   <!-- Het eerste beeld dat je ziet (de poster van het nieuwste project) haalt de browser meteen op.
        Bij een nieuw project: zet hier de nieuwe poster, met exact hetzelfde adres als in de kaart. -->
   <link rel="preload" href="images/project-03.jpg?v=2026-11-29" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=2026-11-19c">
+  <link rel="stylesheet" href="css/style.css?v=2026-11-29">
 
   <!-- Bewaart de video's op het toestel zodat ze meteen spelen (zie de uitleg bovenaan in js/videos.js).
        Staat hier en niet onderaan: de achtergrond heeft het nodig vóór de pagina getekend wordt. -->
@@ -133,6 +133,26 @@
             <p>An <span class="nowrap">8-second</span> piece, rendered in Unreal Engine&nbsp;5 with Niagara particles and <span class="nowrap">post-processing</span>.</p>
           </div>
         </div>
+        <!-- Het proces: hoe het project gemaakt is. Verborgen hier, js/project.js zet het onder het project
+             (zie "Proces" in css/style.css). Per stap één beeld (16:9, 1600 en 960 breed) en één korte zin. -->
+        <div class="card__process" hidden>
+          <figure class="process__step">
+            <img src="images/project-03-process-1.jpg?v=2026-11-29" srcset="images/project-03-process-1-small.jpg?v=2026-11-29 960w, images/project-03-process-1.jpg?v=2026-11-29 1600w" sizes="(max-width: 768px) 100vw, 50vw" width="1600" height="900" alt="Unreal Engine editor in Motion Design mode, with a Cloner selected on the trunk" loading="lazy">
+            <figcaption><span class="process__number">01</span><span class="process__name">Mushrooms</span><span class="process__text">Motion Design Cloners scatter about 175&nbsp;mushrooms over the trunk. Effectors make them grow.</span></figcaption>
+          </figure>
+          <figure class="process__step">
+            <img src="images/project-03-process-2.jpg?v=2026-11-29" srcset="images/project-03-process-2-small.jpg?v=2026-11-29 960w, images/project-03-process-2.jpg?v=2026-11-29 1600w" sizes="(max-width: 768px) 100vw, 50vw" width="1600" height="900" alt="Niagara particle system with the dust emitter" loading="lazy">
+            <figcaption><span class="process__number">02</span><span class="process__name">Particles</span><span class="process__text">Niagara adds dust in the moonbeam and glowing spores.</span></figcaption>
+          </figure>
+          <figure class="process__step">
+            <img src="images/project-03-process-3.jpg?v=2026-11-29" srcset="images/project-03-process-3-small.jpg?v=2026-11-29 960w, images/project-03-process-3.jpg?v=2026-11-29 1600w" sizes="(max-width: 768px) 100vw, 50vw" width="1600" height="900" alt="The same forest shot before and after post-processing" loading="lazy">
+            <figcaption><span class="process__number">03</span><span class="process__name">Look</span><span class="process__text">A Post Process Volume sets exposure, bloom and grain. Before and&nbsp;after.</span></figcaption>
+          </figure>
+          <figure class="process__step">
+            <img src="images/project-03-process-4.jpg?v=2026-11-29" srcset="images/project-03-process-4-small.jpg?v=2026-11-29 960w, images/project-03-process-4.jpg?v=2026-11-29 1600w" sizes="(max-width: 768px) 100vw, 50vw" width="1600" height="900" alt="Close-up render of the mushrooms on the mossy trunk" loading="lazy">
+            <figcaption><span class="process__number">04</span><span class="process__name">Render</span><span class="process__text">Rendered in 4K with Movie Render Queue.</span></figcaption>
+          </figure>
+        </div>
       </a>
 
       <!-- Een kaart die zegt dat er meer komt, altijd als laatste. Je kunt hem niet openen. -->
@@ -188,13 +208,20 @@
           <div class="project__case"></div>
         </div>
       </div>
+
+      <!-- Onder het project: hoe het gemaakt is. js/project.js vult het uit de .card__process van de kaart,
+           en verbergt het bij een project zonder proces. -->
+      <section class="project__process" aria-labelledby="process-title" hidden>
+        <h3 class="process__title" id="process-title">Process</h3>
+        <div class="process__steps"></div>
+      </section>
     </div>
 
   </div>
 
   <script src="js/nav.js?v=2026-11-06"></script>
   <script src="js/work.js?v=2026-11-17c"></script>
-  <script src="js/project.js?v=2026-11-26"></script>
+  <script src="js/project.js?v=2026-11-29"></script>
   <script src="js/reveal.js?v=2026-11-06c"></script>
 
 </body>

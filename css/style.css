@@ -856,6 +856,69 @@ button {
   color: var(--black);
 }
 
+/* Proces: onder het project, buiten het eerste scherm (zie firstScreen in js/project.js).
+   Een kleine kop, dan per stap een beeld met eronder het nummer, de naam en één korte zin,
+   in dezelfde vorm als de info naast het beeld (klein grijs label, waarde in het zwart).
+   Twee stappen naast elkaar; op een gsm onder elkaar. */
+.project__process {
+  padding: calc(120 * var(--u)) var(--margin) 0;
+}
+
+.process__title {
+  margin-bottom: calc(40 * var(--u));
+  font-size: calc(24 * var(--u));   /* even groot als de eerste zin van het verhaal */
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-title);
+}
+
+.process__steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(72 * var(--u)) calc(48 * var(--u));
+}
+
+.process__step img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--light);   /* zolang het beeld nog laadt */
+}
+
+.process__step figcaption {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr);
+  column-gap: calc(16 * var(--u));
+  row-gap: calc(6 * var(--u));
+  max-width: calc(640 * var(--u));
+  margin-top: calc(20 * var(--u));
+  font-size: calc(18 * var(--u));
+  line-height: 1.5;
+}
+
+.process__number {
+  grid-row: span 2;
+  font-size: calc(15 * var(--u));
+  line-height: calc(27 / 15);   /* staat op dezelfde lijn als de naam ernaast */
+  color: var(--grey);
+  font-variant-numeric: tabular-nums;
+}
+
+.process__name {
+  font-weight: 500;
+}
+
+.process__text {
+  color: var(--text);
+}
+
+/* Gescrold naar het proces: de rij met het kruisje wordt een witte strook, de beelden schuiven eronderdoor */
+.project.is-scrolled .project__bar {
+  background: var(--white);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .project,
   .project__page,
@@ -1347,6 +1410,35 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
   /* Genoeg lucht onder de laatste regel als je tot het einde scrolt */
   .project__page {
     padding-bottom: 40px;
+  }
+
+  /* Proces: de stappen onder elkaar */
+  .project__process {
+    padding-top: 64px;
+  }
+
+  .process__title {
+    margin-bottom: 24px;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  .process__steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .process__step figcaption {
+    grid-template-columns: 2.5em minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 2px;
+    margin-top: 14px;
+    font-size: 16px;
+  }
+
+  .process__number {
+    font-size: 14px;
+    line-height: calc(24 / 14);
   }
 
   /* Me: foto boven, tekst eronder. De tekst krijgt altijd zijn plaats,

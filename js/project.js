@@ -21,6 +21,10 @@ const viewPage = view.querySelector('.project__page');
 const viewHero = view.querySelector('.project__hero');
 const viewContent = view.querySelector('.project__content');
 const viewIntro = view.querySelector('.project__intro');
+const viewBar = view.querySelector('.project__bar');
+// Het proces onder het project (hoe het gemaakt is). Niet elk project heeft er een.
+const viewProcess = view.querySelector('.project__process');
+const viewSteps = viewProcess.querySelector('.process__steps');
 // Wat achter een open project ligt: het menu en de carrousel
 const behind = [...document.querySelectorAll('.nav, main')];
 // Op een gsm en een staande tablet staan beeld en tekst onder elkaar.
@@ -78,12 +82,19 @@ function fill(i) {
     ['role', 'tabindex', 'aria-label'].forEach((name) => viewHero.removeAttribute(name));
   }
 
+  // Het proces: uit de verborgen .card__process van de kaart. De beelden hebben loading="lazy":
+  // in de verborgen kaart laadt de browser ze nooit, hier pas als je ernaartoe scrolt.
+  const cardProcess = card.querySelector('.card__process');
+  viewProcess.hidden = !cardProcess;
+  viewSteps.innerHTML = cardProcess ? cardProcess.innerHTML : '';
+
   // Foto's uitpakken buiten het tekenen om, zodat een beeld nooit een beweging ophoudt
   viewPage.querySelectorAll('img').forEach((image) => {
     image.decoding = 'async';
   });
 
   viewPage.scrollTop = 0;
+  view.classList.remove('is-scrolled');
 }
 
 
@@ -183,8 +194,16 @@ function flyHero(from, to, cardImage, video, home) {
 // Onder elkaar (gsm rechtop, staande tablet): het beeld staat over de volle breedte en de pagina mag
 // scrollen. Daar valt niets te passen.
 // Dit meet de pagina, dus het gebeurt alleen bij openen en als je het venster groter of kleiner maakt.
+//
+// Het proces staat onder het project, buiten het eerste scherm. Meten doen we dus alleen het eerste scherm:
+// de hoogte onder de rij met het kruisje, min de witruimte onderaan. Zoveel plaats krijgt het project ook
+// (minHeight), zodat het eerste scherm er precies zo uitziet als zonder proces en het proces pas daaronder begint.
+function firstScreen() {
+  return viewPage.clientHeight - viewBar.offsetHeight - parseFloat(getComputedStyle(viewPage).paddingBottom);
+}
+
 function pageFits() {
-  return viewPage.scrollHeight <= viewPage.clientHeight;
+  return Math.max(viewHero.offsetHeight, viewContent.offsetHeight) <= firstScreen() + 1;
 }
 
 function textFits() {
@@ -193,7 +212,9 @@ function textFits() {
 
 function fitText() {
   viewIntro.style.setProperty('--hero-scale', 1);
+  viewIntro.style.minHeight = '';
   if (phone.matches) return;
+  viewIntro.style.minHeight = `${firstScreen()}px`;
 
   // Tijdens het meten geen scrollbalk: die neemt breedte in en zou de tekst anders laten afbreken
   viewPage.style.overflowY = 'hidden';
@@ -522,6 +543,12 @@ window.addEventListener('popstate', (event) => {
 
 // Herladen terwijl een project open stond: keer terug naar de carrousel.
 if (history.state?.project) history.back();
+
+// Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
+// zo schuiven de beelden eronderdoor en staat het kruisje nooit over een beeld.
+viewPage.addEventListener('scroll', () => {
+  view.classList.toggle('is-scrolled', viewPage.scrollTop > 0);
+}, { passive: true });
 
 viewHero.addEventListener('click', zoomIn);
 // Met het toetsenbord: Enter of spatie op de video
