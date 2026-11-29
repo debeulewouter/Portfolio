@@ -70,12 +70,15 @@ function fill(i) {
   viewHero.classList.toggle('placeholder', cardImage.classList.contains('placeholder'));
   viewHero.classList.toggle('project__hero--video', hasVideo);
   // Het vak krijgt de vorm van de video (uit width en height in work.html), zo snijden we niets weg
-  // data-ratio="16:9" op de video geeft het vak een vaste vorm (de video wordt dan netjes bijgesneden),
-  // zodat elk project op de projectpagina even groot is
+  const ratio = hasVideo ? cardVideo.width / cardVideo.height : 1;
+  // data-ratio="16:9" op de video: het kader heeft die vorm, de video zelf houdt zijn eigen vorm.
+  // Een vierkante video wordt zo even hoog als de liggende video's van de andere projecten en staat links
+  // in het kader (zie --frame-ratio in de CSS): de tekst ernaast staat bij elk project op dezelfde plek.
   const frame = hasVideo && cardVideo.dataset.ratio ? cardVideo.dataset.ratio.split(':').map(Number) : null;
-  const ratio = frame ? frame[0] / frame[1] : hasVideo ? cardVideo.width / cardVideo.height : 1;
+  const frameRatio = frame ? frame[0] / frame[1] : ratio;
   viewIntro.style.setProperty('--hero-ratio', ratio);
-  viewIntro.classList.toggle('project__intro--wide', ratio > 1.2);
+  viewIntro.style.setProperty('--frame-ratio', frameRatio);
+  viewIntro.classList.toggle('project__intro--wide', frameRatio > 1.2);
   // Een video kun je aanklikken om hem groot te bekijken (zie "Video groot bekijken")
   if (hasVideo) {
     viewHero.setAttribute('role', 'button');
