@@ -942,12 +942,13 @@ button {
   /* Het beeld laat altijd --step-space wit boven en onder, ook een hoog (vierkant) beeld: zo schuift
      een stap nooit tegen de vorige of tegen het project aan. */
   --step-size: min((var(--stage-height) - 2 * var(--step-space)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
+  /* Het witte vlak is niet hoger dan de stap zelf plus --step-space erboven en eronder. Zo bedekt een stap
+     pas iets als zijn beeld er al aankomt, en zie je het project of de vorige stap tot dan helemaal.
+     Hij blijft staan in het midden van het scherm onder het kruisje (--step-top, gezet door js/project.js). */
   position: sticky;
-  top: var(--stage-top);
-  align-content: center;
-  min-height: var(--stage-height);
+  top: var(--step-top, var(--stage-top));
   margin-inline: calc(-1 * var(--margin));   /* het wit loopt tot de randen van het scherm */
-  padding-inline: var(--margin);
+  padding: var(--step-space) var(--margin);
   background: var(--white);
 }
 

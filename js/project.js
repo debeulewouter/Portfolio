@@ -552,7 +552,7 @@ if (history.state?.project) history.back();
 
 // Op elk scherm blijft elke stap even staan en schuift de volgende eroverheen
 // (zie .process--stack in de CSS; dat doet de browser zelf). Hier zetten we alleen de maten:
-// net onder de rij met het kruisje, en zo hoog als het scherm eronder.
+// net onder de rij met het kruisje, en zo groot dat elke stap op het scherm past.
 // Op een gsm en een staande tablet staat de tekst onder het beeld. Daar meten we hoeveel plaats de langste
 // tekst nodig heeft (--text-room): het beeld wordt zo nodig kleiner, zodat elke stap op het scherm past.
 // Met minder beweging, of als een stap niet op het scherm past, staan de stappen gewoon onder elkaar.
@@ -575,6 +575,11 @@ function pinProcess() {
     const text = Math.max(...steps.map((step) => step.querySelector('.process__text').offsetHeight));
     viewProcess.style.setProperty('--text-room', `${Math.ceil(text + gap)}px`);
   }
+  // Elke stap blijft staan in het midden van het scherm onder het kruisje
+  const stage = viewPage.clientHeight - viewBar.offsetHeight;
+  steps.forEach((step) => {
+    step.style.setProperty('--step-top', `${viewBar.offsetHeight + Math.max(0, (stage - step.offsetHeight) / 2)}px`);
+  });
   // Past een stap toch niet op het scherm (een heel klein, liggend scherm met veel tekst)? Dan liever gewoon
   // onder elkaar dan een stap waarvan je de onderkant nooit ziet.
   const room = viewPage.clientHeight - viewBar.offsetHeight;
