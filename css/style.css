@@ -856,6 +856,99 @@ button {
   color: var(--black);
 }
 
+/* Proces: onder het project, buiten het eerste scherm (zie firstScreen in js/project.js).
+   Elke stap is een rij zoals het project zelf (.project__intro): een groot beeld en de tekst ernaast,
+   met dezelfde maten, witruimte en letters. Het beeld staat altijd links, de tekst rechts.
+   --step-size is de breedte van het beeld: dezelfde formule als --hero-size bij het project. */
+.project__process {
+  padding: calc(160 * var(--u)) var(--margin) 0;
+}
+
+.process__stage {
+  display: flex;
+  flex-direction: column;
+  gap: calc(160 * var(--u));
+}
+
+.process__step {
+  --step-ratio: 16 / 9;   /* een beeld in een ander formaat zet dit zelf (style in work.html), een vierkant ook --step-share: 0.55 zoals het project */
+  --step-size: min((100svh - 2 * var(--nav-top) - calc(64 * var(--u))) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
+  display: grid;
+  grid-template-columns: var(--step-size) minmax(0, 1fr);
+  gap: clamp(calc(48 * var(--u)), 5vw, calc(96 * var(--u)));
+}
+
+.process__step img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--light);   /* zolang het beeld nog laadt */
+}
+
+/* De tekst is ingedeeld zoals naast het project (.project__content): even hoog als het beeld,
+   de zin begint op de bovenrand, het lijstje (.case__info, dezelfde stijl als Role, Year, Tools)
+   eindigt op de onderrand. */
+.process__text {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(calc(24 * var(--u)), 4.5svh, calc(48 * var(--u)));
+  max-width: calc(760 * var(--u));
+  min-width: 0;
+}
+
+.process__story {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(calc(12 * var(--u)), 2.2svh, calc(24 * var(--u)));
+  font-size: clamp(calc(16 * var(--u)), min(1.05vw, 1.9svh), calc(20 * var(--u)));
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* Even groot als de eerste zin van het verhaal. margin-top: de bovenkant van de letters ligt gelijk
+   met het beeld, zoals bij de titel van het project. */
+.process__heading {
+  margin-top: -0.25em;
+  font-size: calc(24 * var(--u));
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-title);
+  color: var(--black);
+  text-wrap: balance;
+}
+
+/* Gestapeld (computer en liggende gsm, zie "Proces: gestapeld" in js/project.js).
+   Elke stap is een scherm hoog en blijft even staan (sticky, net onder de rij met het kruisje).
+   Scrol je verder, dan schuift de volgende stap er van onder overheen en bedekt hem: daarom heeft elke stap
+   een witte achtergrond. Alleen de browser zelf doet dit (sticky), er draait geen script tijdens het scrollen.
+   Zonder .process--stack (gsm rechtop, staande tablet, minder beweging) staan de stappen gewoon onder elkaar. */
+.process--stack {
+  --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
+  padding-top: var(--nav-top);   /* evenveel wit onder het project als onderaan de pagina */
+}
+
+.process--stack .process__stage {
+  gap: 0;
+}
+
+.process--stack .process__step {
+  /* Het beeld laat altijd --step-space wit boven en onder, ook een hoog (vierkant) beeld: zo schuift
+     een stap nooit tegen de vorige of tegen het project aan. */
+  --step-size: min((var(--stage-height) - 2 * var(--step-space)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
+  position: sticky;
+  top: var(--stage-top);
+  align-content: center;
+  min-height: var(--stage-height);
+  margin-inline: calc(-1 * var(--margin));   /* het wit loopt tot de randen van het scherm */
+  padding-inline: var(--margin);
+  background: var(--white);
+}
+
+/* Gescrold naar het proces: de rij met het kruisje wordt een witte strook, de beelden schuiven eronderdoor */
+.project.is-scrolled .project__bar {
+  background: var(--white);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .project,
   .project__page,
@@ -1349,6 +1442,35 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     padding-bottom: 40px;
   }
 
+  /* Proces: per stap het beeld boven en de tekst eronder, zoals het project zelf op een gsm */
+  .project__process {
+    padding-top: 72px;
+  }
+
+  .process__stage {
+    gap: 56px;
+  }
+
+  .process__step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .process__text {
+    gap: 20px;
+  }
+
+  .process__story {
+    gap: 8px;
+    font-size: 16px;
+  }
+
+  .process__heading {
+    margin-top: 0;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
   /* Me: foto boven, tekst eronder. De tekst krijgt altijd zijn plaats,
      de foto krimpt in de hoogte tot alles op het scherm past. */
   .me {
@@ -1646,6 +1768,11 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
 
   .project__content {
     align-self: start;
+  }
+
+  .process__step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
   }
 
   .me {

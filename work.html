@@ -20,7 +20,7 @@
   <!-- Het eerste beeld dat je ziet (de poster van het nieuwste project) haalt de browser meteen op.
        Bij een nieuw project: zet hier de nieuwe poster, met exact hetzelfde adres als in de kaart. -->
   <link rel="preload" href="images/project-03.jpg?v=2026-11-29" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=2026-11-19c">
+  <link rel="stylesheet" href="css/style.css?v=2026-11-29">
 
   <!-- Bewaart de video's op het toestel zodat ze meteen spelen (zie de uitleg bovenaan in js/videos.js).
        Staat hier en niet onderaan: de achtergrond heeft het nodig vóór de pagina getekend wordt. -->
@@ -93,6 +93,64 @@
             <p>An <span class="nowrap">8-second</span> motion piece. Besides the simulation, I&nbsp;focused on camera, lighting, materials and <span class="nowrap">post-processing</span> to give it a&nbsp;polished finish.</p>
           </div>
         </div>
+        <!-- Het proces: hoe het project gemaakt is. Verborgen hier, js/project.js zet het onder het project.
+             Elke stap is een rij zoals het project zelf: groot beeld en tekst ernaast (zie "Proces" in css/style.css).
+             Beelden zijn 16:9 (1600 en 960 breed); een ander formaat krijgt style="--step-ratio: breedte / hoogte".
+             Per stap: één zin, één of twee korte zinnen uitleg, en het lijstje (Step, Tools). -->
+        <div class="card__process" hidden>
+          <div class="process__step" style="--step-ratio: 1; --step-share: 0.55">
+            <img src="images/project-01-process-1.jpg?v=2026-11-29d" srcset="images/project-01-process-1-small.jpg?v=2026-11-29d 720w, images/project-01-process-1.jpg?v=2026-11-29d 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="The letter W made of colourful particles" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">My initial, poured from particles.</h4>
+                <p>A text spline feeds a Point Generator, so the particles land in the shape of the W. Emitters, an attractor and turbulence keep them moving.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>01</dd></div>
+                <div><dt>Tools</dt><dd>Cinema 4D particles</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step" style="--step-ratio: 1; --step-share: 0.55">
+            <img src="images/project-01-process-2.jpg?v=2026-11-29d" srcset="images/project-01-process-2-small.jpg?v=2026-11-29d 720w, images/project-01-process-2.jpg?v=2026-11-29d 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="Close-up of the particles flowing like paint" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">It flows like thick paint.</h4>
+                <p>The simulation uses viscosity, surface tension and stickiness, so the particles pile up, stick and slide over the floor.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>02</dd></div>
+                <div><dt>Tools</dt><dd>Cinema 4D simulation</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step" style="--step-ratio: 1; --step-share: 0.55">
+            <img src="images/project-01-process-3.jpg?v=2026-11-29d" srcset="images/project-01-process-3-small.jpg?v=2026-11-29d 720w, images/project-01-process-3.jpg?v=2026-11-29d 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="Raw Redshift render of the particle letter" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">Colour from the simulation.</h4>
+                <p>A Color Mapper gives every particle a value; in Redshift a ramp turns it into teal, yellow and red. A studio HDRI and area lights do the&nbsp;rest.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>03</dd></div>
+                <div><dt>Tools</dt><dd>Redshift</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step" style="--step-ratio: 1600 / 800">
+            <img src="images/project-01-process-4.jpg?v=2026-11-29d" srcset="images/project-01-process-4-small.jpg?v=2026-11-29d 960w, images/project-01-process-4.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="800" alt="The same frame before and after grading in After Effects" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">Finished in After Effects.</h4>
+                <p>Lumetri for colour, lens blur for depth and a touch of sharpening. Left the raw render, right the final&nbsp;frame.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>04</dd></div>
+                <div><dt>Tools</dt><dd>After Effects, Premiere Pro</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
       </a>
 
       <a class="card" href="#">
@@ -113,6 +171,64 @@
             <p>A product animation shows off the board, then the configurator takes over: deck graphics, wheels, lighting and camera views.</p>
           </div>
         </div>
+        <!-- Het proces: hoe het project gemaakt is. Verborgen hier, js/project.js zet het onder het project.
+             Elke stap is een rij zoals het project zelf: groot beeld en tekst ernaast (zie "Proces" in css/style.css).
+             Beelden zijn 16:9 (1600 en 960 breed); een ander formaat krijgt style="--step-ratio: breedte / hoogte".
+             Per stap: één zin, één of twee korte zinnen uitleg, en het lijstje (Step, Tools). -->
+        <div class="card__process" hidden>
+          <div class="process__step">
+            <img src="images/project-02-process-1.jpg?v=2026-11-29d" srcset="images/project-02-process-1-small.jpg?v=2026-11-29d 960w, images/project-02-process-1.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="The skateboard on a rail in the warehouse scene" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">A board ready for close-ups.</h4>
+                <p>Prepared in Cinema 4D and brought into Unreal as separate parts with their own textures: deck, trucks, wheels and bearings.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>01</dd></div>
+                <div><dt>Tools</dt><dd>Cinema 4D, Unreal Engine</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step">
+            <img src="images/project-02-process-2.jpg?v=2026-11-29d" srcset="images/project-02-process-2-small.jpg?v=2026-11-29d 960w, images/project-02-process-2.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Close-up of a skateboard wheel from the intro" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">A seven-shot product intro.</h4>
+                <p>Seven cameras in Sequencer, from the wheels to the hero shot. The camera curves are smoothed so every move flows into the&nbsp;next.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>02</dd></div>
+                <div><dt>Tools</dt><dd>Sequencer, Cine Camera</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step">
+            <img src="images/project-02-process-3.jpg?v=2026-11-29d" srcset="images/project-02-process-3-small.jpg?v=2026-11-29d 960w, images/project-02-process-3.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="The configurator with orange wheels and the option buttons" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">Every part changes in real&nbsp;time.</h4>
+                <p>The Variant Manager holds the options: deck prints, wheels and trucks. Buttons in the interface switch them while the camera keeps&nbsp;moving.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>03</dd></div>
+                <div><dt>Tools</dt><dd>Variant Manager, UMG</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step">
+            <img src="images/project-02-process-4.jpg?v=2026-11-29d" srcset="images/project-02-process-4-small.jpg?v=2026-11-29d 960w, images/project-02-process-4.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="The configurator in the night lighting" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">Day or night, in one click.</h4>
+                <p>Lighting is a variant too. The final video, cut in Premiere Pro, adds skate sounds and clicks to every&nbsp;change.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>04</dd></div>
+                <div><dt>Tools</dt><dd>Unreal Engine, Premiere Pro</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
       </a>
 
       <a class="card" href="#">
@@ -131,6 +247,64 @@
           <div class="case__story">
             <p>A forest floor that comes to&nbsp;life.</p>
             <p>An <span class="nowrap">8-second</span> piece, rendered in Unreal Engine&nbsp;5 with Niagara particles and <span class="nowrap">post-processing</span>.</p>
+          </div>
+        </div>
+        <!-- Het proces: hoe het project gemaakt is. Verborgen hier, js/project.js zet het onder het project.
+             Elke stap is een rij zoals het project zelf: groot beeld en tekst ernaast (zie "Proces" in css/style.css).
+             Beelden zijn 16:9 (1600 en 960 breed); een ander formaat krijgt style="--step-ratio: breedte / hoogte".
+             Per stap: één zin, één of twee korte zinnen uitleg, en het lijstje (Step, Tools). -->
+        <div class="card__process" hidden>
+          <div class="process__step">
+            <img src="images/project-03-process-1.jpg?v=2026-11-29d" srcset="images/project-03-process-1-small.jpg?v=2026-11-29d 960w, images/project-03-process-1.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Render of the forest floor with the empty mossy trunk" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">A forest floor built from scans.</h4>
+                <p>Every plant, leaf and the fallen trunk is a Megascans scan. A low camera at 34&nbsp;mm slides along the trunk.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>01</dd></div>
+                <div><dt>Tools</dt><dd>Unreal Engine, Megascans</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step">
+            <img src="images/project-03-process-2.jpg?v=2026-11-29d" srcset="images/project-03-process-2-small.jpg?v=2026-11-29d 960w, images/project-03-process-2.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Unreal Engine editor with the mushroom growth halfway in Sequencer" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">Mushrooms that grow out of the bark.</h4>
+                <p>Three Cloners place them on hidden copies of the trunk. Twelve spheres move away from the bark in Sequencer, and wherever their edge passes, a mushroom grows.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>02</dd></div>
+                <div><dt>Tools</dt><dd>Motion Design: Cloner, Effectors</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step">
+            <img src="images/project-03-process-3.jpg?v=2026-11-29d" srcset="images/project-03-process-3-small.jpg?v=2026-11-29d 960w, images/project-03-process-3.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Niagara particle system with the dust emitter" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">A little more magic.</h4>
+                <p>Six glow lights follow the growth. In Niagara, spores rise from the mushrooms next to dust in the moonbeam.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>03</dd></div>
+                <div><dt>Tools</dt><dd>Niagara, point lights</dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="process__step">
+            <img src="images/project-03-process-4.jpg?v=2026-11-29d" srcset="images/project-03-process-4-small.jpg?v=2026-11-29d 960w, images/project-03-process-4.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Close-up render of the mushrooms on the mossy trunk" loading="lazy">
+            <div class="process__text">
+              <div class="process__story">
+                <h4 class="process__heading">Focus, look and render.</h4>
+                <p>A focus pull from the ground to the mushrooms at f/2.8, a Post Process Volume for exposure, bloom and grain, rendered in&nbsp;4K.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>04</dd></div>
+                <div><dt>Tools</dt><dd>Post Process Volume, Movie Render Queue</dd></div>
+              </dl>
+            </div>
           </div>
         </div>
       </a>
@@ -188,13 +362,20 @@
           <div class="project__case"></div>
         </div>
       </div>
+
+      <!-- Onder het project: hoe het gemaakt is. js/project.js vult het uit de .card__process van de kaart,
+           en verbergt het bij een project zonder proces. -->
+      <section class="project__process" aria-labelledby="process-title" hidden>
+        <h3 class="visually-hidden" id="process-title">Process</h3>
+        <div class="process__stage"></div>
+      </section>
     </div>
 
   </div>
 
   <script src="js/nav.js?v=2026-11-06"></script>
-  <script src="js/work.js?v=2026-11-17c"></script>
-  <script src="js/project.js?v=2026-11-26"></script>
+  <script src="js/work.js?v=2026-11-29"></script>
+  <script src="js/project.js?v=2026-11-29"></script>
   <script src="js/reveal.js?v=2026-11-06c"></script>
 
 </body>
