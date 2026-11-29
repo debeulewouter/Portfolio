@@ -595,6 +595,12 @@ button {
   cursor: pointer;
 }
 
+/* Het project zelf krijgt alleen de focus als je er via een link rechtstreeks binnenkomt (js/project.js):
+   daar hoort geen lijn rond het hele scherm */
+.project:focus-visible {
+  outline: none;
+}
+
 /* De knoppen zijn ruime onzichtbare vlakken: de lijn sluit hier dichter aan rond het icoon */
 .project__close:focus-visible,
 .project__sound:focus-visible {

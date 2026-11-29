@@ -31,6 +31,12 @@ const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';   // zacht vertrekken, zacht landen (dezelfde curve als piece-in)
 const FLIGHT = 700;   // zo lang vliegt het beeld tussen de kaart en de projectpagina, in milliseconden
 
+// Elk project heeft een eigen adres: work.html#pyro, work.html#product-visualiser. Het stuk na de #
+// komt uit de titel van de kaart (kleine letters, streepjes in plaats van spaties), dus een nieuw project
+// krijgt er vanzelf een. Zo kun je een link naar één project doorsturen.
+const projectSlugs = projectCards.map((card) => card.querySelector('.card__title').textContent
+  .trim().toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+
 let currentProject = 0;   // welk project open staat
 let landHero = null;      // zet een vliegend beeld op zijn plek (zie flyHero)
 let closingWithControl = false;
@@ -252,7 +258,9 @@ function restingRect(cardElement, image) {
   };
 }
 
-function openProject(i, addHistory = true) {
+// instant: zonder vlucht en zonder dat de tekst stuk per stuk binnenkomt. Voor wie via een link
+// rechtstreeks op een project binnenkomt: de carrousel bouwt zich dan nog op, daar valt niets uit te vliegen.
+function openProject(i, addHistory = true, instant = false) {
   // Vliegt het beeld nog (heel snel open en weer dicht)? Dan eerst op zijn plek zetten.
   if (landHero) landHero();
 
@@ -274,12 +282,29 @@ function openProject(i, addHistory = true) {
   document.body.classList.add('no-scroll');
   setInert(behind, true);
   // Een stap in de geschiedenis van de browser: zo sluit de terugknop het project (zie "Klikken en toetsen").
-  // Zonder adres erbij: de link in de adresbalk blijft dezelfde en Umami telt geen extra bezoek.
-  if (addHistory) history.pushState({ project: true, projectIndex: i }, '');
-  viewClose.focus({ preventScroll: true });
+  // Met het adres van het project erbij (#pyro): dat staat dan in de adresbalk, klaar om te kopiëren.
+  // Umami telt dit niet als extra bezoek (data-exclude-hash in work.html).
+  if (addHistory) history.pushState({ project: true, projectIndex: i }, '', `#${projectSlugs[i]}`);
+  // De focus gaat naar het project, zodat de Tab toets daar verdergaat. Na een klik: op het kruisje.
+  // Rechtstreeks binnengekomen: op het project zelf. De browser tekent bij het laden anders meteen
+  // een lijn rond het kruisje, alsof je er met de Tab toets op stond.
+  if (instant) {
+    view.tabIndex = -1;
+    view.focus({ preventScroll: true });
+  } else {
+    viewClose.focus({ preventScroll: true });
+  }
 
-  if (lessMotion) {
-    if (video) viewHero.append(video);
+  if (lessMotion || instant) {
+    if (video) {
+      viewHero.append(video);
+      // js/work.js kiest op dit moment nog welk videobestand bij het toestel past. autoplay laat de video
+      // vanzelf starten zodra dat bestand er is; play() alleen zou starten met een bestand dat nog wisselt.
+      if (instant && !lessMotion) {
+        video.autoplay = true;
+        keepPlaying(video);
+      }
+    }
     return;
   }
   flyHero(from, viewHero.getBoundingClientRect(), cardImage, video, viewHero);
@@ -521,7 +546,17 @@ window.addEventListener('popstate', (event) => {
 });
 
 // Herladen terwijl een project open stond: keer terug naar de carrousel.
-if (history.state?.project) history.back();
+if (history.state?.project) {
+  history.back();
+} else if (location.hash) {
+  // Binnengekomen via de link van een project (work.html#pyro): dat project meteen openen.
+  // Eerst het adres zonder # in de geschiedenis zetten: daar keert het kruisje of de terugknop naar terug.
+  const linked = projectSlugs.indexOf(location.hash.slice(1).toLowerCase());
+  if (linked !== -1) {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    openProject(linked, true, true);
+  }
+}
 
 viewHero.addEventListener('click', zoomIn);
 // Met het toetsenbord: Enter of spatie op de video
