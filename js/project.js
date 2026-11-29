@@ -70,7 +70,10 @@ function fill(i) {
   viewHero.classList.toggle('placeholder', cardImage.classList.contains('placeholder'));
   viewHero.classList.toggle('project__hero--video', hasVideo);
   // Het vak krijgt de vorm van de video (uit width en height in work.html), zo snijden we niets weg
-  const ratio = hasVideo ? cardVideo.width / cardVideo.height : 1;
+  // data-ratio="16:9" op de video geeft het vak een vaste vorm (de video wordt dan netjes bijgesneden),
+  // zodat elk project op de projectpagina even groot is
+  const frame = hasVideo && cardVideo.dataset.ratio ? cardVideo.dataset.ratio.split(':').map(Number) : null;
+  const ratio = frame ? frame[0] / frame[1] : hasVideo ? cardVideo.width / cardVideo.height : 1;
   viewIntro.style.setProperty('--hero-ratio', ratio);
   viewIntro.classList.toggle('project__intro--wide', ratio > 1.2);
   // Een video kun je aanklikken om hem groot te bekijken (zie "Video groot bekijken")
