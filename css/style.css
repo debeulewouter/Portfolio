@@ -147,8 +147,10 @@ button {
   justify-self: start;
 }
 
+/* 0.6 en niet lichter: de grijze woorden moeten leesbaar blijven voor wie minder scherp ziet
+   (contrast ruim 5 op wit; de norm is 4,5). */
 .nav a {
-  opacity: 0.35;
+  opacity: 0.6;
   transition: opacity 0.2s ease;
 }
 
