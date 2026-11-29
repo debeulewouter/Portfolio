@@ -858,7 +858,7 @@ button {
 
 /* Proces: onder het project, buiten het eerste scherm (zie firstScreen in js/project.js).
    Elke stap is een rij zoals het project zelf (.project__intro): een groot beeld en de tekst ernaast,
-   met dezelfde maten, witruimte en letters. Om beurten staat het beeld links en rechts.
+   met dezelfde maten, witruimte en letters. Het beeld staat altijd links, de tekst rechts.
    --step-size is de breedte van het beeld: dezelfde formule als --hero-size bij een liggende video (16:9). */
 .project__process {
   --step-size: min((100svh - 2 * var(--nav-top) - calc(64 * var(--u))) * 16 / 9, (100vw - 2 * var(--margin)) * 0.58);
@@ -876,15 +876,6 @@ button {
   grid-template-columns: var(--step-size) minmax(0, 1fr);
   align-items: center;
   gap: clamp(calc(48 * var(--u)), 5vw, calc(96 * var(--u)));
-}
-
-/* Elke tweede stap: tekst links, beeld rechts */
-.process__step:nth-child(even) {
-  grid-template-columns: minmax(0, 1fr) var(--step-size);
-}
-
-.process__step:nth-child(even) img {
-  order: 1;
 }
 
 .process__step img {
@@ -1428,14 +1419,9 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     gap: 56px;
   }
 
-  .process__step,
-  .process__step:nth-child(even) {
+  .process__step {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-  }
-
-  .process__step:nth-child(even) img {
-    order: 0;
   }
 
   .process__text {
@@ -1751,14 +1737,9 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     align-self: start;
   }
 
-  .process__step,
-  .process__step:nth-child(even) {
+  .process__step {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
-  }
-
-  .process__step:nth-child(even) img {
-    order: 0;
   }
 
   .me {
