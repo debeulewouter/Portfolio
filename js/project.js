@@ -24,7 +24,6 @@ const viewIntro = view.querySelector('.project__intro');
 const viewBar = view.querySelector('.project__bar');
 // Het proces onder het project (hoe het gemaakt is). Niet elk project heeft er een.
 const viewProcess = view.querySelector('.project__process');
-const viewTrack = viewProcess.querySelector('.process__track');
 const viewStage = viewProcess.querySelector('.process__stage');
 // Wat achter een open project ligt: het menu en de carrousel
 const behind = [...document.querySelectorAll('.nav, main')];
@@ -549,43 +548,43 @@ window.addEventListener('popstate', (event) => {
 // Herladen terwijl een project open stond: keer terug naar de carrousel.
 if (history.state?.project) history.back();
 
-// ---------- Proces: één stap tegelijk ----------
+// ---------- Proces: één stap per scherm ----------
 
-// Op de computer (en een liggende gsm) zie je één stap tegelijk. De stappen liggen op elkaar in een vak
-// dat blijft staan terwijl je scrolt (zie .process--pinned in de CSS). Per STEP_SCROLL van de schermhoogte
-// die je scrolt, komt de volgende stap. Op een gsm rechtop, een staande tablet of met minder beweging
-// staan ze gewoon onder elkaar.
-const STEP_SCROLL = 0.6;
+// Op de computer (en een liggende gsm) is elke stap een scherm hoog (zie .process--reveal in de CSS).
+// De pagina scrolt gewoon; hoe dichter een stap bij het midden van het scherm staat, hoe zichtbaarder hij is.
+// Zo komt de volgende stap van onder tevoorschijn terwijl de vorige naar boven wegvaagt.
+// Op een gsm rechtop, een staande tablet of met minder beweging staan de stappen gewoon onder elkaar.
+const REVEAL_SHIFT = 64;   // zoveel pixels schuift een stap mee terwijl hij in of uit beeld komt
 let processSteps = [];
-let processStart = 0;   // vanaf hier blijft het vak staan (scrollTop van de pagina)
-let processStep = 0;    // hoeveel schermhoogte per stap, in pixels
+let revealFrame = null;
 
 function pinProcess() {
   processSteps = [...viewStage.querySelectorAll('.process__step')];
-  const pinned = !phone.matches && !lessMotion && processSteps.length > 1 && !viewProcess.hidden;
-  viewProcess.classList.toggle('process--pinned', pinned);
-  if (!pinned) {
-    processSteps.forEach((step) => step.classList.remove('is-active', 'is-past'));
+  const reveal = !phone.matches && !lessMotion && processSteps.length > 0 && !viewProcess.hidden;
+  viewProcess.classList.toggle('process--reveal', reveal);
+  if (!reveal) {
+    processSteps.forEach((step) => step.style.removeProperty('--reveal'));
     return;
   }
-  const stageHeight = firstScreen();
-  processStep = viewPage.clientHeight * STEP_SCROLL;
-  viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
-  viewProcess.style.setProperty('--stage-height', `${stageHeight}px`);
-  viewProcess.style.setProperty('--track-height', `${stageHeight + (processSteps.length - 1) * processStep}px`);
-  // Waar het vak begint te blijven staan: als de bovenkant van de baan net onder de rij met het kruisje komt
-  const trackTop = viewTrack.getBoundingClientRect().top - viewPage.getBoundingClientRect().top + viewPage.scrollTop;
-  processStart = trackTop - viewBar.offsetHeight;
+  viewProcess.style.setProperty('--stage-height', `${firstScreen()}px`);
   showProcessStep();
 }
 
 function showProcessStep() {
-  if (!viewProcess.classList.contains('process--pinned')) return;
-  const passed = (viewPage.scrollTop - processStart) / processStep;
-  const active = Math.min(processSteps.length - 1, Math.max(0, Math.round(passed)));
-  processSteps.forEach((step, k) => {
-    step.classList.toggle('is-active', k === active);
-    step.classList.toggle('is-past', k < active);
+  if (revealFrame || !viewProcess.classList.contains('process--reveal')) return;
+  revealFrame = requestAnimationFrame(() => {
+    revealFrame = null;
+    const barBottom = viewBar.offsetHeight;
+    const middle = barBottom + firstScreen() / 2;   // het midden van wat je ziet onder de rij met het kruisje
+    processSteps.forEach((step) => {
+      const box = step.getBoundingClientRect();
+      // -1 = een heel scherm onder het midden, 0 = in het midden, 1 = een heel scherm erboven
+      const away = (middle - (box.top + box.height / 2)) / box.height;
+      // Rond het midden helemaal zichtbaar, een half scherm verder helemaal weg
+      const visible = Math.min(1, Math.max(0, 1 - (Math.abs(away) - 0.15) * 2.2));
+      step.style.setProperty('--reveal', visible.toFixed(3));
+      step.style.setProperty('--shift', `${(-away * REVEAL_SHIFT).toFixed(1)}px`);
+    });
   });
 }
 
