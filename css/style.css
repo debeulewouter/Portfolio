@@ -702,7 +702,7 @@ button {
 .project__intro {
   --hero-ratio: 1;
   --hero-share: 0.55;
-  --hero-size: min((100svh - 2 * var(--nav-top) - calc(64 * var(--u))) * var(--frame-ratio, var(--hero-ratio)), (100vw - 2 * var(--margin)) * var(--hero-share));
+  --hero-size: min((100svh - 2 * var(--nav-top) - calc(64 * var(--u))) * var(--hero-ratio), (100vw - 2 * var(--margin)) * var(--hero-share));
   --hero-scale: 1;   /* js/project.js zet dit lager als de tekst anders niet past */
   display: grid;
   flex: 1 0 auto;
@@ -719,8 +719,6 @@ button {
 
 .project__hero {
   align-self: center;   /* is de tekst toch hoger dan het beeld (heel kleine schermen), dan staat het beeld in het midden ernaast */
-  /* Een video in een ander kader (data-ratio, zie work.html): zo breed dat hij even hoog is als het kader, links ervan */
-  width: calc(100% * var(--hero-ratio) / var(--frame-ratio, var(--hero-ratio)));
   aspect-ratio: var(--hero-ratio);
   font-size: calc(14 * var(--u));
 }
@@ -882,7 +880,7 @@ button {
 
 .process__step img {
   display: block;
-  width: calc(100% * (var(--image-ratio, var(--step-ratio))) / (var(--step-ratio)));   /* een vierkant: even hoog als 16:9, links */
+  width: 100%;
   height: auto;
   background: var(--light);   /* zolang het beeld nog laadt */
 }
@@ -1607,7 +1605,7 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
   }
 
   .project__intro {
-    --hero-size: min((100svh - 2 * var(--nav-top) - 40px) * var(--frame-ratio, var(--hero-ratio)), (100vw - 2 * var(--margin)) * 0.45);
+    --hero-size: min((100svh - 2 * var(--nav-top) - 40px) * var(--hero-ratio), (100vw - 2 * var(--margin)) * 0.45);
     grid-template-columns: calc(var(--hero-size) * var(--hero-scale)) minmax(0, 1fr);
     gap: 32px;
   }

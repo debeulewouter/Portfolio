@@ -20,7 +20,7 @@
   <!-- Het eerste beeld dat je ziet (de poster van het nieuwste project) haalt de browser meteen op.
        Bij een nieuw project: zet hier de nieuwe poster, met exact hetzelfde adres als in de kaart. -->
   <link rel="preload" href="images/project-03.jpg?v=2026-11-29" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css?v=2026-11-29b">
+  <link rel="stylesheet" href="css/style.css?v=2026-11-29">
 
   <!-- Bewaart de video's op het toestel zodat ze meteen spelen (zie de uitleg bovenaan in js/videos.js).
        Staat hier en niet onderaan: de achtergrond heeft het nodig vóór de pagina getekend wordt. -->
@@ -73,9 +73,8 @@
            src = de gewone versie, voor browsers die het lichtere formaat niet kennen;
            data-hevc = dezelfde video in het lichtere formaat, voor een computer of tablet;
            data-phone = een nog lichtere versie voor een gsm.
-           data-ratio (niet verplicht) = het kader op de projectpagina, bv. "16:9": een vierkante video wordt dan even hoog
-           als de liggende video's van de andere projecten en staat links in dat kader, zonder iets weg te snijden.
-           De tekst ernaast staat zo bij elk project op dezelfde plek. -->
+           data-ratio (niet verplicht) = de vorm van het grote beeld op de projectpagina, bv. "16:9": zo heeft een
+           vierkante video daar dezelfde maat als de andere projecten (de video wordt dan bijgesneden). -->
       <a class="card" href="#">
         <div class="card__image">
           <video data-ratio="16:9" src="videos/project-01.mp4?v=2026-11-04k" data-hevc="videos/project-01-hevc.mp4?v=2026-11-17" data-phone="videos/project-01-phone.mp4?v=2026-11-16b" poster="images/project-01.jpg?v=2026-11-04k" width="1080" height="1080" muted loop playsinline preload="none"></video>
@@ -98,11 +97,11 @@
         </div>
         <!-- Het proces: hoe het project gemaakt is. Verborgen hier, js/project.js zet het onder het project.
              Elke stap is een rij zoals het project zelf: groot beeld en tekst ernaast (zie "Proces" in css/style.css).
-             Beelden zijn 16:9 (1600 en 960 breed); een vierkant beeld krijgt style="--image-ratio: 1" (even hoog als 16:9, links in het kader).
+             Beelden zijn 16:9 (1600 en 960 breed); een ander formaat krijgt style="--step-ratio: breedte / hoogte".
              Per stap: één zin, één of twee korte zinnen uitleg, en het lijstje (Step, Tools). -->
         <div class="card__process" hidden>
-          <div class="process__step" style="--image-ratio: 1">
-            <img src="images/project-01-process-1.jpg?v=2026-11-29f" srcset="images/project-01-process-1-small.jpg?v=2026-11-29f 720w, images/project-01-process-1.jpg?v=2026-11-29f 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="The letter W made of colourful particles" loading="lazy">
+          <div class="process__step">
+            <img src="images/project-01-process-1.jpg?v=2026-11-29e" srcset="images/project-01-process-1-small.jpg?v=2026-11-29e 960w, images/project-01-process-1.jpg?v=2026-11-29e 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="The letter W made of colourful particles" loading="lazy">
             <div class="process__text">
               <div class="process__story">
                 <h4 class="process__heading">My initial, poured from particles.</h4>
@@ -114,8 +113,8 @@
               </dl>
             </div>
           </div>
-          <div class="process__step" style="--image-ratio: 1">
-            <img src="images/project-01-process-2.jpg?v=2026-11-29f" srcset="images/project-01-process-2-small.jpg?v=2026-11-29f 720w, images/project-01-process-2.jpg?v=2026-11-29f 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="Close-up of the particles flowing like paint" loading="lazy">
+          <div class="process__step">
+            <img src="images/project-01-process-2.jpg?v=2026-11-29e" srcset="images/project-01-process-2-small.jpg?v=2026-11-29e 960w, images/project-01-process-2.jpg?v=2026-11-29e 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Close-up of the particles flowing like paint" loading="lazy">
             <div class="process__text">
               <div class="process__story">
                 <h4 class="process__heading">It flows like thick paint.</h4>
@@ -127,8 +126,8 @@
               </dl>
             </div>
           </div>
-          <div class="process__step" style="--image-ratio: 1">
-            <img src="images/project-01-process-3.jpg?v=2026-11-29f" srcset="images/project-01-process-3-small.jpg?v=2026-11-29f 720w, images/project-01-process-3.jpg?v=2026-11-29f 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="Raw Redshift render of the particle letter" loading="lazy">
+          <div class="process__step">
+            <img src="images/project-01-process-3.jpg?v=2026-11-29e" srcset="images/project-01-process-3-small.jpg?v=2026-11-29e 960w, images/project-01-process-3.jpg?v=2026-11-29e 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Raw Redshift render of the particle letter" loading="lazy">
             <div class="process__text">
               <div class="process__story">
                 <h4 class="process__heading">Colour from the simulation.</h4>
@@ -176,7 +175,7 @@
         </div>
         <!-- Het proces: hoe het project gemaakt is. Verborgen hier, js/project.js zet het onder het project.
              Elke stap is een rij zoals het project zelf: groot beeld en tekst ernaast (zie "Proces" in css/style.css).
-             Beelden zijn 16:9 (1600 en 960 breed); een vierkant beeld krijgt style="--image-ratio: 1" (even hoog als 16:9, links in het kader).
+             Beelden zijn 16:9 (1600 en 960 breed); een ander formaat krijgt style="--step-ratio: breedte / hoogte".
              Per stap: één zin, één of twee korte zinnen uitleg, en het lijstje (Step, Tools). -->
         <div class="card__process" hidden>
           <div class="process__step">
@@ -254,7 +253,7 @@
         </div>
         <!-- Het proces: hoe het project gemaakt is. Verborgen hier, js/project.js zet het onder het project.
              Elke stap is een rij zoals het project zelf: groot beeld en tekst ernaast (zie "Proces" in css/style.css).
-             Beelden zijn 16:9 (1600 en 960 breed); een vierkant beeld krijgt style="--image-ratio: 1" (even hoog als 16:9, links in het kader).
+             Beelden zijn 16:9 (1600 en 960 breed); een ander formaat krijgt style="--step-ratio: breedte / hoogte".
              Per stap: één zin, één of twee korte zinnen uitleg, en het lijstje (Step, Tools). -->
         <div class="card__process" hidden>
           <div class="process__step">
@@ -378,7 +377,7 @@
 
   <script src="js/nav.js?v=2026-11-06"></script>
   <script src="js/work.js?v=2026-11-17c"></script>
-  <script src="js/project.js?v=2026-11-29c"></script>
+  <script src="js/project.js?v=2026-11-29b"></script>
   <script src="js/reveal.js?v=2026-11-06c"></script>
 
 </body>
