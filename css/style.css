@@ -1000,6 +1000,34 @@ body:has(.page--me) {
   color: var(--text);
 }
 
+/* Je programma's, klein onder de tekst. Het label grijs, de namen zwart: zoals Role, Year en Tools bij een project. */
+.me__tools {
+  font-size: max(14px, calc(18 * var(--u)));
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.me__tools span {
+  margin-right: 0.75em;
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--grey);
+}
+
+/* Gsm, rechtop of liggend: kleiner dan de lopende tekst erboven */
+@media (max-width: 768px), (max-height: 560px) and (orientation: landscape) {
+  .me__tools {
+    font-size: 14px;
+  }
+}
+
+/* Lage gsm (rechtop): de regel valt weg, anders blijft er van je foto maar een strookje over */
+@media (max-width: 768px) and (max-height: 740px) and (orientation: portrait) {
+  .me__tools {
+    display: none;
+  }
+}
+
 
 /* ==========================================================================
    7. Contact: kop in het midden, info als footer onderaan
@@ -1196,6 +1224,7 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
   .me__photo,
   .me__title,
   .me__intro,
+  .me__tools,
   .contact__title,
   .contact__mail,
   .contact__socials,
@@ -1235,6 +1264,7 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     --step: 2;
   }
 
+  .me__tools,
   .contact__socials + .contact__meta {
     --step: 3;
   }
