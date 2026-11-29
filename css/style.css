@@ -925,7 +925,13 @@ button {
    Op een gsm en een staande tablet: zie het blok "Gestapeld op gsm en staande tablet" verderop. */
 .process--stack {
   --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
-  padding-top: var(--nav-top);   /* evenveel wit onder het project als onderaan de pagina */
+  padding-top: 0;
+}
+
+/* Het project blijft ook staan (zie pinProcess in js/project.js): stap 1 schuift eroverheen zoals de andere stappen */
+.project__intro--stuck {
+  position: sticky;
+  top: var(--intro-top);
 }
 
 .process--stack .process__stage {
@@ -1856,6 +1862,7 @@ body:has(.page--work) .backdrop {
 @media (max-width: 768px), (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
   .process--stack {
     --step-space: 24px;
+    padding-top: 0;
   }
 
   .process--stack .process__step img {

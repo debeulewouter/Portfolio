@@ -560,7 +560,13 @@ function pinProcess() {
   const steps = [...viewStage.querySelectorAll('.process__step')];
   const stack = !lessMotion && steps.length > 0 && !viewProcess.hidden;
   viewProcess.classList.toggle('process--stack', stack);
+  viewIntro.classList.toggle('project__intro--stuck', stack);
   if (!stack) return;
+  // Het project zelf blijft ook staan, zodat stap 1 eroverheen schuift zoals de andere stappen.
+  // Is het project hoger dan het scherm (gsm), dan scrolt het eerst tot je de onderkant ziet en blijft het dan staan.
+  const pageBottom = parseFloat(getComputedStyle(viewPage).paddingBottom);
+  const introTop = Math.min(viewBar.offsetHeight, viewPage.clientHeight - viewIntro.offsetHeight - pageBottom);
+  viewIntro.style.setProperty('--intro-top', `${introTop}px`);
   viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
   // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
   viewProcess.style.setProperty('--stage-height', `${viewPage.clientHeight - viewBar.offsetHeight}px`);
@@ -572,7 +578,10 @@ function pinProcess() {
   // Past een stap toch niet op het scherm (een heel klein, liggend scherm met veel tekst)? Dan liever gewoon
   // onder elkaar dan een stap waarvan je de onderkant nooit ziet.
   const room = viewPage.clientHeight - viewBar.offsetHeight;
-  if (steps.some((step) => step.offsetHeight > room + 1)) viewProcess.classList.remove('process--stack');
+  if (steps.some((step) => step.offsetHeight > room + 1)) {
+    viewProcess.classList.remove('process--stack');
+    viewIntro.classList.remove('project__intro--stuck');
+  }
 }
 
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
