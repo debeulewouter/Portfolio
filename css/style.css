@@ -26,6 +26,7 @@
   --margin: calc(120 * var(--u));      /* marge links en rechts */
   --nav-top: calc(64 * var(--u));      /* afstand van de nav tot de bovenkant */
   --content-top: min(calc(80 * var(--u)), 8svh);  /* afstand tussen nav en content, kleiner op een laag scherm */
+  --brand-space: 0px;   /* hoogte die je naam inneemt boven de nav: alleen op een smalle gsm (zie .brand) */
 
   /* Letterafstand. Inter is getekend voor kleine tekst: in een grote kop staan de letters daardoor te los.
      Hoe groter de letter, hoe dichter ze bij elkaar horen. Kleine tekst blijft zoals hij is. */
@@ -125,6 +126,19 @@ button {
   font-weight: 600;
 }
 
+/* Je naam, links boven, op dezelfde hoogte als de nav. Staat los van de nav (position: absolute),
+   zodat ME exact in het midden van de pagina blijft. */
+.brand {
+  position: absolute;
+  top: var(--nav-top);
+  left: var(--margin);
+  z-index: 1;
+  font-size: calc(24 * var(--u));
+  font-weight: 600;
+  letter-spacing: var(--tracking-title);
+  white-space: nowrap;
+}
+
 .nav a:first-child {
   justify-self: end;
 }
@@ -176,7 +190,9 @@ button {
 .intro {
   flex: 1;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  row-gap: max(12px, calc(28 * var(--u)));
   font-size: min(calc(120 * var(--u)), 15svh, 13vw);
   font-weight: 600;
   line-height: 1;
@@ -200,6 +216,31 @@ button {
 
 .intro__letter {
   display: inline-block;   /* alleen zo kan een losse letter verschuiven */
+}
+
+/* Je naam en wat je doet, klein onder het woord. Vaagt in als de letters bijna geland zijn,
+   en vaagt weg zodra ze vertrekken. */
+.intro__sub {
+  font-size: max(14px, calc(24 * var(--u)));
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--grey);
+  transition: opacity 0.5s ease;
+}
+
+.intro.is-playing .intro__sub {
+  animation: sub-in 1.2s ease 1.3s backwards;
+}
+
+.intro.is-leaving .intro__sub {
+  opacity: 0;
+}
+
+@keyframes sub-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Het tempo is dat van een filmtitel: niets heeft haast.
@@ -254,7 +295,8 @@ button {
   /* Het menu: begint 0,3 seconde na het laden en doet er 2,6 seconden over, met een gelijkmatige
      curve die traag begint en traag eindigt. Een curve die vooraan hard gaat (zoals die van de kaarten)
      maakt het menu in een halve seconde al bijna zichtbaar: dat voelt snel. */
-  html.from-intro .nav {
+  html.from-intro .nav,
+  html.from-intro .brand {
     animation: nav-in 2.6s cubic-bezier(0.37, 0, 0.63, 1) 0.3s backwards;
   }
 
@@ -1043,6 +1085,11 @@ body:has(.page--me) {
   view-transition-name: nav-contact;
 }
 
+/* Je naam blijft tussen twee pagina's gewoon staan */
+.brand {
+  view-transition-name: brand;
+}
+
 ::view-transition-group(*) {
   animation-duration: 0.5s;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1235,12 +1282,16 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     font-size: 16px;
   }
 
+  .brand {
+    font-size: 16px;
+  }
+
   /* Work: smallere kaarten met staande beelden.
      Is je scherm laag, dan wordt de kaart kleiner, zodat alles past zonder te scrollen.
      Alles behalve het beeld: 178px (nav, titel, jaar, bolletjes) plus de witruimte boven en onder.
      Het beeld is 4:5, dus de breedte is 0.8 keer de hoogte. */
   .work-grid {
-    --card-width: min(78vw, (100svh - 178px - 2 * var(--content-top)) * 0.8);
+    --card-width: min(78vw, (100svh - 178px - var(--brand-space) - 2 * var(--content-top)) * 0.8);
 
     gap: 16px;
   }
@@ -1427,6 +1478,10 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     font-size: 16px;
   }
 
+  .brand {
+    font-size: 16px;
+  }
+
   /* Work: liggende beelden (3:2). 164px is alles behalve het beeld:
      nav, titel, bolletjes en witruimte. */
   .work-grid {
@@ -1596,6 +1651,27 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
   }
 }
 
+/* Smalle gsm (rechtop): naast de nav is geen plaats voor je naam. Daar staat hij erboven, klein en in het midden.
+   --brand-space is de hoogte die dat kost: de carrousel op Work houdt er rekening mee (zie --card-width). */
+@media (max-width: 600px) and (orientation: portrait) {
+  :root {
+    --nav-top: 20px;
+    --brand-space: 15px;
+  }
+
+  .brand {
+    position: static;
+    padding-top: var(--nav-top);
+    font-size: 14px;
+    line-height: 17px;
+    text-align: center;
+  }
+
+  .nav {
+    padding-top: 10px;
+  }
+}
+
 /* Lage gsm (rechtop): iets kleinere tekst, zodat de foto genoeg plaats houdt */
 @media (max-width: 768px) and (max-height: 600px) and (orientation: portrait) {
   /* Klein genoeg om een lange titel op één regel te houden, ook op de smalste gsm */
@@ -1730,11 +1806,13 @@ body:has(.page--work) .backdrop {
 }
 
 .nav,
+.brand,
 main {
   transition: opacity 0.3s ease;
 }
 
 body.no-scroll .nav,
+body.no-scroll .brand,
 body.no-scroll main {
   opacity: 0;
 }

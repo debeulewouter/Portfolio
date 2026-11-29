@@ -21,8 +21,8 @@ const viewPage = view.querySelector('.project__page');
 const viewHero = view.querySelector('.project__hero');
 const viewContent = view.querySelector('.project__content');
 const viewIntro = view.querySelector('.project__intro');
-// Wat achter een open project ligt: het menu en de carrousel
-const behind = [...document.querySelectorAll('.nav, main')];
+// Wat achter een open project ligt: je naam, het menu en de carrousel
+const behind = [...document.querySelectorAll('.brand, .nav, main')];
 // Op een gsm en een staande tablet staan beeld en tekst onder elkaar.
 // Liggend (laag scherm) staan ze naast elkaar, zoals op de computer.
 const phone = window.matchMedia('(max-width: 768px) and (not ((max-height: 560px) and (orientation: landscape))), (max-width: 1200px) and (orientation: portrait)');
