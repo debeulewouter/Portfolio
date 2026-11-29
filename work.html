@@ -135,30 +135,45 @@
         </div>
         <!-- Het proces: hoe het project gemaakt is. Verborgen hier, js/project.js zet het onder het project.
              Elke stap is een rij zoals het project zelf: groot beeld (16:9, 1600 en 960 breed) en tekst ernaast,
-             beeld links, tekst rechts (zie "Proces" in css/style.css). Per stap: klein label, één zin, één korte uitleg. -->
+             beeld links, tekst rechts (zie "Proces" in css/style.css). Per stap, zoals naast het project: één zin en één korte uitleg bovenaan, het lijstje (Step, Tools) onderaan. -->
         <div class="card__process" hidden>
           <div class="process__step">
             <img src="images/project-03-process-1.jpg?v=2026-11-29c" srcset="images/project-03-process-1-small.jpg?v=2026-11-29c 960w, images/project-03-process-1.jpg?v=2026-11-29c 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Unreal Engine editor in Motion Design mode, with a Cloner selected on the trunk" loading="lazy">
             <div class="process__text">
-              <p class="process__label">Motion Design</p>
-              <h4 class="process__heading">Mushrooms that grow out of the bark.</h4>
-              <p>Three Cloners scatter about 175&nbsp;mushrooms over the trunk. Effectors, keyed in Sequencer, make them&nbsp;grow.</p>
+              <div class="process__story">
+                <h4 class="process__heading">Mushrooms that grow out of the bark.</h4>
+                <p>Three Cloners scatter about 175&nbsp;mushrooms over the trunk. Effectors, keyed in Sequencer, make them&nbsp;grow.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>01</dd></div>
+                <div><dt>Tools</dt><dd>Motion Design: Cloner, Effectors</dd></div>
+              </dl>
             </div>
           </div>
           <div class="process__step">
             <img src="images/project-03-process-2.jpg?v=2026-11-29c" srcset="images/project-03-process-2-small.jpg?v=2026-11-29c 960w, images/project-03-process-2.jpg?v=2026-11-29c 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Niagara particle system with the dust emitter" loading="lazy">
             <div class="process__text">
-              <p class="process__label">Niagara</p>
-              <h4 class="process__heading">Dust and glowing spores.</h4>
-              <p>Two particle systems: dust that floats in the moonbeam and spores that rise from the&nbsp;mushrooms.</p>
+              <div class="process__story">
+                <h4 class="process__heading">Dust and glowing spores.</h4>
+                <p>Two particle systems: dust that floats in the moonbeam and spores that rise from the&nbsp;mushrooms.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>02</dd></div>
+                <div><dt>Tools</dt><dd>Niagara</dd></div>
+              </dl>
             </div>
           </div>
           <div class="process__step">
             <img src="images/project-03-process-3.jpg?v=2026-11-29c" srcset="images/project-03-process-3-small.jpg?v=2026-11-29c 960w, images/project-03-process-3.jpg?v=2026-11-29c 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Close-up render of the mushrooms on the mossy trunk" loading="lazy">
             <div class="process__text">
-              <p class="process__label">Post-processing &amp; render</p>
-              <h4 class="process__heading">A moonlit finish.</h4>
-              <p>A Post Process Volume sets exposure, bloom and grain. Rendered in 4K with Movie Render&nbsp;Queue.</p>
+              <div class="process__story">
+                <h4 class="process__heading">A moonlit finish.</h4>
+                <p>A Post Process Volume sets exposure, bloom and grain. Rendered in 4K with Movie Render&nbsp;Queue.</p>
+              </div>
+              <dl class="case__info">
+                <div><dt>Step</dt><dd>03</dd></div>
+                <div><dt>Tools</dt><dd>Post Process Volume, Movie Render Queue</dd></div>
+              </dl>
             </div>
           </div>
         </div>
