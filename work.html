@@ -72,12 +72,10 @@
            Elke video heeft drie bestanden (zie "Video's in de kaarten" in js/work.js):
            src = de gewone versie, voor browsers die het lichtere formaat niet kennen;
            data-hevc = dezelfde video in het lichtere formaat, voor een computer of tablet;
-           data-phone = een nog lichtere versie voor een gsm.
-           data-ratio (niet verplicht) = de vorm van het grote beeld op de projectpagina, bv. "16:9": zo heeft een
-           vierkante video daar dezelfde maat als de andere projecten (de video wordt dan bijgesneden). -->
+           data-phone = een nog lichtere versie voor een gsm. -->
       <a class="card" href="#">
         <div class="card__image">
-          <video data-ratio="16:9" src="videos/project-01.mp4?v=2026-11-04k" data-hevc="videos/project-01-hevc.mp4?v=2026-11-17" data-phone="videos/project-01-phone.mp4?v=2026-11-16b" poster="images/project-01.jpg?v=2026-11-04k" width="1080" height="1080" muted loop playsinline preload="none"></video>
+          <video src="videos/project-01.mp4?v=2026-11-04k" data-hevc="videos/project-01-hevc.mp4?v=2026-11-17" data-phone="videos/project-01-phone.mp4?v=2026-11-16b" poster="images/project-01.jpg?v=2026-11-04k" width="1080" height="1080" muted loop playsinline preload="none"></video>
         </div>
         <h2 class="card__title">Pyro</h2>
         <p class="card__year">2026</p>
@@ -100,8 +98,8 @@
              Beelden zijn 16:9 (1600 en 960 breed); een ander formaat krijgt style="--step-ratio: breedte / hoogte".
              Per stap: één zin, één of twee korte zinnen uitleg, en het lijstje (Step, Tools). -->
         <div class="card__process" hidden>
-          <div class="process__step">
-            <img src="images/project-01-process-1.jpg?v=2026-11-29e" srcset="images/project-01-process-1-small.jpg?v=2026-11-29e 960w, images/project-01-process-1.jpg?v=2026-11-29e 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="The letter W made of colourful particles" loading="lazy">
+          <div class="process__step" style="--step-ratio: 1; --step-share: 0.55">
+            <img src="images/project-01-process-1.jpg?v=2026-11-29d" srcset="images/project-01-process-1-small.jpg?v=2026-11-29d 720w, images/project-01-process-1.jpg?v=2026-11-29d 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="The letter W made of colourful particles" loading="lazy">
             <div class="process__text">
               <div class="process__story">
                 <h4 class="process__heading">My initial, poured from particles.</h4>
@@ -113,8 +111,8 @@
               </dl>
             </div>
           </div>
-          <div class="process__step">
-            <img src="images/project-01-process-2.jpg?v=2026-11-29e" srcset="images/project-01-process-2-small.jpg?v=2026-11-29e 960w, images/project-01-process-2.jpg?v=2026-11-29e 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Close-up of the particles flowing like paint" loading="lazy">
+          <div class="process__step" style="--step-ratio: 1; --step-share: 0.55">
+            <img src="images/project-01-process-2.jpg?v=2026-11-29d" srcset="images/project-01-process-2-small.jpg?v=2026-11-29d 720w, images/project-01-process-2.jpg?v=2026-11-29d 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="Close-up of the particles flowing like paint" loading="lazy">
             <div class="process__text">
               <div class="process__story">
                 <h4 class="process__heading">It flows like thick paint.</h4>
@@ -126,8 +124,8 @@
               </dl>
             </div>
           </div>
-          <div class="process__step">
-            <img src="images/project-01-process-3.jpg?v=2026-11-29e" srcset="images/project-01-process-3-small.jpg?v=2026-11-29e 960w, images/project-01-process-3.jpg?v=2026-11-29e 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="Raw Redshift render of the particle letter" loading="lazy">
+          <div class="process__step" style="--step-ratio: 1; --step-share: 0.55">
+            <img src="images/project-01-process-3.jpg?v=2026-11-29d" srcset="images/project-01-process-3-small.jpg?v=2026-11-29d 720w, images/project-01-process-3.jpg?v=2026-11-29d 1200w" sizes="(max-width: 768px) 100vw, 55vw" width="1200" height="1200" alt="Raw Redshift render of the particle letter" loading="lazy">
             <div class="process__text">
               <div class="process__story">
                 <h4 class="process__heading">Colour from the simulation.</h4>
@@ -139,8 +137,8 @@
               </dl>
             </div>
           </div>
-          <div class="process__step">
-            <img src="images/project-01-process-4.jpg?v=2026-11-29e" srcset="images/project-01-process-4-small.jpg?v=2026-11-29e 960w, images/project-01-process-4.jpg?v=2026-11-29e 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="900" alt="The same frame before and after grading in After Effects" loading="lazy">
+          <div class="process__step" style="--step-ratio: 1600 / 800">
+            <img src="images/project-01-process-4.jpg?v=2026-11-29d" srcset="images/project-01-process-4-small.jpg?v=2026-11-29d 960w, images/project-01-process-4.jpg?v=2026-11-29d 1600w" sizes="(max-width: 768px) 100vw, 55vw" width="1600" height="800" alt="The same frame before and after grading in After Effects" loading="lazy">
             <div class="process__text">
               <div class="process__story">
                 <h4 class="process__heading">Finished in After Effects.</h4>
@@ -377,7 +375,7 @@
 
   <script src="js/nav.js?v=2026-11-06"></script>
   <script src="js/work.js?v=2026-11-17c"></script>
-  <script src="js/project.js?v=2026-11-29b"></script>
+  <script src="js/project.js?v=2026-11-29"></script>
   <script src="js/reveal.js?v=2026-11-06c"></script>
 
 </body>
