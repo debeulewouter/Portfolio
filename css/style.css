@@ -884,15 +884,19 @@ button {
   background: var(--light);   /* zolang het beeld nog laadt */
 }
 
-/* De tekst is ingedeeld zoals naast het project (.project__content): even hoog als het beeld,
-   de zin begint op de bovenrand, het lijstje (.case__info, dezelfde stijl als Role, Year, Tools)
-   eindigt op de onderrand. */
+/* De tekst is ingedeeld zoals naast het project (.project__content): de zin begint op de bovenrand
+   van het beeld, met daaronder de uitleg en het lijstje (.case__info, dezelfde stijl als Role, Year, Tools). */
 .process__text {
   display: flex;
   flex-direction: column;
   gap: clamp(calc(24 * var(--u)), 4.5svh, calc(48 * var(--u)));
   max-width: calc(760 * var(--u));
   min-width: 0;
+}
+
+/* Het lijstje staat meteen onder de uitleg, niet onderaan zoals naast het project */
+.process__text .case__info {
+  margin-top: 0;
 }
 
 .process__story {
