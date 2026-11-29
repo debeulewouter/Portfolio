@@ -857,42 +857,68 @@ button {
 }
 
 /* Proces: onder het project, buiten het eerste scherm (zie firstScreen in js/project.js).
-   Zoals de eerste versie van de site: een rustige rij beelden, het eerste breed, de rest per twee naast elkaar.
-   Geen randen, geen kaders. Erboven een klein grijs label, onder elk beeld een klein grijs onderschrift
-   (dezelfde maat en kleur als de labels in de info naast het project). */
+   Elke stap is een rij zoals het project zelf (.project__intro): een groot beeld en de tekst ernaast,
+   met dezelfde maten, witruimte en letters. Om beurten staat het beeld links en rechts.
+   --step-size is de breedte van het beeld: dezelfde formule als --hero-size bij een liggende video (16:9). */
 .project__process {
-  padding: calc(96 * var(--u)) var(--margin) 0;
-}
-
-.process__title {
-  margin-bottom: calc(24 * var(--u));
-  font-size: clamp(calc(14 * var(--u)), 1.5svh, calc(15 * var(--u)));
-  font-weight: 400;
-  color: var(--grey);
+  --step-size: min((100svh - 2 * var(--nav-top) - calc(64 * var(--u))) * 16 / 9, (100vw - 2 * var(--margin)) * 0.58);
+  padding: calc(160 * var(--u)) var(--margin) 0;
 }
 
 .process__steps {
+  display: flex;
+  flex-direction: column;
+  gap: calc(160 * var(--u));
+}
+
+.process__step {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: calc(48 * var(--u)) calc(24 * var(--u));
+  grid-template-columns: var(--step-size) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(calc(48 * var(--u)), 5vw, calc(96 * var(--u)));
 }
 
-.process__steps > :first-child {
-  grid-column: 1 / -1;
+/* Elke tweede stap: tekst links, beeld rechts */
+.process__step:nth-child(even) {
+  grid-template-columns: minmax(0, 1fr) var(--step-size);
 }
 
-.process__steps img {
+.process__step:nth-child(even) img {
+  order: 1;
+}
+
+.process__step img {
   display: block;
   width: 100%;
   height: auto;
   background: var(--light);   /* zolang het beeld nog laadt */
 }
 
-.process__steps figcaption {
-  margin-top: calc(12 * var(--u));
+/* De tekst: zoals naast het project. Klein grijs label (zoals Role, Year, Tools), de zin even groot
+   als de eerste zin van het verhaal, de uitleg in donkergrijs. */
+.process__text {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(calc(12 * var(--u)), 2.2svh, calc(24 * var(--u)));
+  max-width: calc(560 * var(--u));
+  font-size: clamp(calc(16 * var(--u)), min(1.05vw, 1.9svh), calc(20 * var(--u)));
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.process__label {
   font-size: clamp(calc(14 * var(--u)), 1.5svh, calc(15 * var(--u)));
-  line-height: 1.4;
+  line-height: 1.2;
   color: var(--grey);
+}
+
+.process__heading {
+  font-size: calc(24 * var(--u));
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-title);
+  color: var(--black);
+  text-wrap: balance;
 }
 
 /* Gescrold naar het proces: de rij met het kruisje wordt een witte strook, de beelden schuiven eronderdoor */
@@ -1393,24 +1419,37 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     padding-bottom: 40px;
   }
 
-  /* Proces: de beelden onder elkaar */
+  /* Proces: per stap het beeld boven en de tekst eronder, zoals het project zelf op een gsm */
   .project__process {
-    padding-top: 48px;
-  }
-
-  .process__title {
-    margin-bottom: 16px;
-    font-size: 14px;
+    padding-top: 72px;
   }
 
   .process__steps {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 56px;
   }
 
-  .process__steps figcaption {
-    margin-top: 8px;
+  .process__step,
+  .process__step:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .process__step:nth-child(even) img {
+    order: 0;
+  }
+
+  .process__text {
+    gap: 8px;
+    font-size: 16px;
+  }
+
+  .process__label {
     font-size: 14px;
+  }
+
+  .process__heading {
+    font-size: 18px;
+    line-height: 1.35;
   }
 
   /* Me: foto boven, tekst eronder. De tekst krijgt altijd zijn plaats,
@@ -1710,6 +1749,16 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
 
   .project__content {
     align-self: start;
+  }
+
+  .process__step,
+  .process__step:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .process__step:nth-child(even) img {
+    order: 0;
   }
 
   .me {
