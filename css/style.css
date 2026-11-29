@@ -917,11 +917,12 @@ button {
   text-wrap: balance;
 }
 
-/* Gestapeld (computer en liggende gsm, zie "Proces: gestapeld" in js/project.js).
+/* Gestapeld (op elk scherm, zie "Proces: gestapeld" in js/project.js).
    Elke stap is een scherm hoog en blijft even staan (sticky, net onder de rij met het kruisje).
    Scrol je verder, dan schuift de volgende stap er van onder overheen en bedekt hem: daarom heeft elke stap
    een witte achtergrond. Alleen de browser zelf doet dit (sticky), er draait geen script tijdens het scrollen.
-   Zonder .process--stack (gsm rechtop, staande tablet, minder beweging) staan de stappen gewoon onder elkaar. */
+   Zonder .process--stack (minder beweging) staan de stappen gewoon onder elkaar.
+   Op een gsm en een staande tablet: zie het blok "Gestapeld op gsm en staande tablet" verderop. */
 .process--stack {
   --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
   padding-top: var(--nav-top);   /* evenveel wit onder het project als onderaan de pagina */
@@ -1846,6 +1847,26 @@ body:has(.page--work) .backdrop {
 @media (max-width: 768px), (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
   .project__bar {
     background: var(--white);
+  }
+}
+
+/* Gestapeld op gsm en staande tablet: beeld boven, tekst eronder, samen in één stap die het scherm vult.
+   Het beeld is zo breed als de pagina, maar nooit hoger dan er plaats is naast de tekst (--text-room, gemeten
+   door js/project.js) en het wit erboven en eronder: zo past ook het vierkante beeld van Pyro op elk scherm. */
+@media (max-width: 768px), (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
+  .process--stack {
+    --step-space: 24px;
+  }
+
+  .process--stack .process__step img {
+    width: min(100%, (var(--stage-height) - 2 * var(--step-space) - var(--text-room, 0px)) * (var(--step-ratio)));
+  }
+}
+
+/* Heel kleine liggende gsm, waar de stappen onder elkaar staan: elk beeld blijft binnen de schermhoogte */
+@media (max-height: 560px) and (orientation: landscape) {
+  .project__process:not(.process--stack) .process__step img {
+    width: min(100%, (100svh - 120px) * (var(--step-ratio)));
   }
 }
 

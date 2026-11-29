@@ -550,18 +550,29 @@ if (history.state?.project) history.back();
 
 // ---------- Proces: gestapeld ----------
 
-// Op de computer (en een liggende gsm) blijft elke stap even staan en schuift de volgende eroverheen
+// Op elk scherm blijft elke stap even staan en schuift de volgende eroverheen
 // (zie .process--stack in de CSS; dat doet de browser zelf). Hier zetten we alleen de maten:
 // net onder de rij met het kruisje, en zo hoog als het scherm eronder.
-// Op een gsm rechtop, een staande tablet of met minder beweging staan de stappen gewoon onder elkaar.
+// Op een gsm en een staande tablet staat de tekst onder het beeld. Daar meten we hoeveel plaats de langste
+// tekst nodig heeft (--text-room): het beeld wordt zo nodig kleiner, zodat elke stap op het scherm past.
+// Met minder beweging, of als een stap niet op het scherm past, staan de stappen gewoon onder elkaar.
 function pinProcess() {
-  const steps = viewStage.querySelectorAll('.process__step');
-  const stack = !phone.matches && !lessMotion && steps.length > 0 && !viewProcess.hidden;
+  const steps = [...viewStage.querySelectorAll('.process__step')];
+  const stack = !lessMotion && steps.length > 0 && !viewProcess.hidden;
   viewProcess.classList.toggle('process--stack', stack);
   if (!stack) return;
   viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
   // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
   viewProcess.style.setProperty('--stage-height', `${viewPage.clientHeight - viewBar.offsetHeight}px`);
+  if (phone.matches) {
+    const gap = parseFloat(getComputedStyle(steps[0]).rowGap) || 0;
+    const text = Math.max(...steps.map((step) => step.querySelector('.process__text').offsetHeight));
+    viewProcess.style.setProperty('--text-room', `${Math.ceil(text + gap)}px`);
+  }
+  // Past een stap toch niet op het scherm (een heel klein, liggend scherm met veel tekst)? Dan liever gewoon
+  // onder elkaar dan een stap waarvan je de onderkant nooit ziet.
+  const room = viewPage.clientHeight - viewBar.offsetHeight;
+  if (steps.some((step) => step.offsetHeight > room + 1)) viewProcess.classList.remove('process--stack');
 }
 
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
