@@ -24,7 +24,8 @@ const viewIntro = view.querySelector('.project__intro');
 const viewBar = view.querySelector('.project__bar');
 // Het proces onder het project (hoe het gemaakt is). Niet elk project heeft er een.
 const viewProcess = view.querySelector('.project__process');
-const viewSteps = viewProcess.querySelector('.process__steps');
+const viewTrack = viewProcess.querySelector('.process__track');
+const viewStage = viewProcess.querySelector('.process__stage');
 // Wat achter een open project ligt: het menu en de carrousel
 const behind = [...document.querySelectorAll('.nav, main')];
 // Op een gsm en een staande tablet staan beeld en tekst onder elkaar.
@@ -86,7 +87,7 @@ function fill(i) {
   // in de verborgen kaart laadt de browser ze nooit, hier pas als je ernaartoe scrolt.
   const cardProcess = card.querySelector('.card__process');
   viewProcess.hidden = !cardProcess;
-  viewSteps.innerHTML = cardProcess ? cardProcess.innerHTML : '';
+  viewStage.innerHTML = cardProcess ? cardProcess.innerHTML : '';
 
   // Foto's uitpakken buiten het tekenen om, zodat een beeld nooit een beweging ophoudt
   viewPage.querySelectorAll('img').forEach((image) => {
@@ -213,7 +214,10 @@ function textFits() {
 function fitText() {
   viewIntro.style.setProperty('--hero-scale', 1);
   viewIntro.style.minHeight = '';
-  if (phone.matches) return;
+  if (phone.matches) {
+    pinProcess();
+    return;
+  }
   viewIntro.style.minHeight = `${firstScreen()}px`;
 
   // Tijdens het meten geen scrollbalk: die neemt breedte in en zou de tekst anders laten afbreken
@@ -227,6 +231,7 @@ function fitText() {
     if (!pageFits() && !shrinkHero(pageFits)) viewIntro.style.setProperty('--hero-scale', 0.6);
   }
   viewPage.style.overflowY = '';
+  pinProcess();   // pas na het passen: het project bepaalt waar het proces begint
 }
 
 // Zoek het grootste beeld tussen 60% en 100% waarbij fits() klopt: van groot naar klein proberen.
@@ -544,10 +549,51 @@ window.addEventListener('popstate', (event) => {
 // Herladen terwijl een project open stond: keer terug naar de carrousel.
 if (history.state?.project) history.back();
 
+// ---------- Proces: één stap tegelijk ----------
+
+// Op de computer (en een liggende gsm) zie je één stap tegelijk. De stappen liggen op elkaar in een vak
+// dat blijft staan terwijl je scrolt (zie .process--pinned in de CSS). Per STEP_SCROLL van de schermhoogte
+// die je scrolt, komt de volgende stap. Op een gsm rechtop, een staande tablet of met minder beweging
+// staan ze gewoon onder elkaar.
+const STEP_SCROLL = 0.6;
+let processSteps = [];
+let processStart = 0;   // vanaf hier blijft het vak staan (scrollTop van de pagina)
+let processStep = 0;    // hoeveel schermhoogte per stap, in pixels
+
+function pinProcess() {
+  processSteps = [...viewStage.querySelectorAll('.process__step')];
+  const pinned = !phone.matches && !lessMotion && processSteps.length > 1 && !viewProcess.hidden;
+  viewProcess.classList.toggle('process--pinned', pinned);
+  if (!pinned) {
+    processSteps.forEach((step) => step.classList.remove('is-active', 'is-past'));
+    return;
+  }
+  const stageHeight = firstScreen();
+  processStep = viewPage.clientHeight * STEP_SCROLL;
+  viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
+  viewProcess.style.setProperty('--stage-height', `${stageHeight}px`);
+  viewProcess.style.setProperty('--track-height', `${stageHeight + (processSteps.length - 1) * processStep}px`);
+  // Waar het vak begint te blijven staan: als de bovenkant van de baan net onder de rij met het kruisje komt
+  const trackTop = viewTrack.getBoundingClientRect().top - viewPage.getBoundingClientRect().top + viewPage.scrollTop;
+  processStart = trackTop - viewBar.offsetHeight;
+  showProcessStep();
+}
+
+function showProcessStep() {
+  if (!viewProcess.classList.contains('process--pinned')) return;
+  const passed = (viewPage.scrollTop - processStart) / processStep;
+  const active = Math.min(processSteps.length - 1, Math.max(0, Math.round(passed)));
+  processSteps.forEach((step, k) => {
+    step.classList.toggle('is-active', k === active);
+    step.classList.toggle('is-past', k < active);
+  });
+}
+
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
 // zo schuiven de beelden eronderdoor en staat het kruisje nooit over een beeld.
 viewPage.addEventListener('scroll', () => {
   view.classList.toggle('is-scrolled', viewPage.scrollTop > 0);
+  showProcessStep();
 }, { passive: true });
 
 viewHero.addEventListener('click', zoomIn);

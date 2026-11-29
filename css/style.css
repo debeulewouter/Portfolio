@@ -865,7 +865,7 @@ button {
   padding: calc(160 * var(--u)) var(--margin) 0;
 }
 
-.process__steps {
+.process__stage {
   display: flex;
   flex-direction: column;
   gap: calc(160 * var(--u));
@@ -884,19 +884,15 @@ button {
   background: var(--light);   /* zolang het beeld nog laadt */
 }
 
-/* De tekst is ingedeeld zoals naast het project (.project__content): de zin begint op de bovenrand
-   van het beeld, met daaronder de uitleg en het lijstje (.case__info, dezelfde stijl als Role, Year, Tools). */
+/* De tekst is ingedeeld zoals naast het project (.project__content): even hoog als het beeld,
+   de zin begint op de bovenrand, het lijstje (.case__info, dezelfde stijl als Role, Year, Tools)
+   eindigt op de onderrand. */
 .process__text {
   display: flex;
   flex-direction: column;
   gap: clamp(calc(24 * var(--u)), 4.5svh, calc(48 * var(--u)));
   max-width: calc(760 * var(--u));
   min-width: 0;
-}
-
-/* Het lijstje staat meteen onder de uitleg, niet onderaan zoals naast het project */
-.process__text .case__info {
-  margin-top: 0;
 }
 
 .process__story {
@@ -918,6 +914,43 @@ button {
   letter-spacing: var(--tracking-title);
   color: var(--black);
   text-wrap: balance;
+}
+
+/* Eén stap tegelijk (computer en liggende gsm, zie "Proces: één stap tegelijk" in js/project.js).
+   .process__track is zo hoog dat je er even door scrolt; .process__stage blijft ondertussen staan
+   (sticky, net onder de rij met het kruisje) en is even hoog als het eerste scherm. De stappen liggen daarin
+   op elkaar: alleen de actieve is zichtbaar. Scrol je verder, dan vaagt die weg en komt de volgende binnen,
+   op dezelfde manier als de tekst van het project (piece-in). Daarna scrolt de pagina gewoon verder.
+   Zonder .process--pinned (gsm rechtop, staande tablet, minder beweging) staan de stappen gewoon onder elkaar. */
+.process--pinned .process__track {
+  height: var(--track-height);
+}
+
+.process--pinned .process__stage {
+  position: sticky;
+  top: var(--stage-top);
+  display: grid;
+  align-content: center;
+  height: var(--stage-height);
+}
+
+.process--pinned .process__step {
+  grid-area: 1 / 1;
+  opacity: 0;
+  translate: 0 16px;
+  pointer-events: none;
+  transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), translate 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.process--pinned .process__step.is-active {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+
+/* Wat al voorbij is, gaat een klein beetje omhoog weg (de nieuwe komt van onder) */
+.process--pinned .process__step.is-past {
+  translate: 0 -16px;
 }
 
 /* Gescrold naar het proces: de rij met het kruisje wordt een witte strook, de beelden schuiven eronderdoor */
@@ -1423,7 +1456,7 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     padding-top: 72px;
   }
 
-  .process__steps {
+  .process__stage {
     gap: 56px;
   }
 
