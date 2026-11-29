@@ -548,51 +548,25 @@ window.addEventListener('popstate', (event) => {
 // Herladen terwijl een project open stond: keer terug naar de carrousel.
 if (history.state?.project) history.back();
 
-// ---------- Proces: één stap per scherm ----------
+// ---------- Proces: gestapeld ----------
 
-// Op de computer (en een liggende gsm) is elke stap een scherm hoog (zie .process--reveal in de CSS).
-// De pagina scrolt gewoon; hoe dichter een stap bij het midden van het scherm staat, hoe zichtbaarder hij is.
-// Zo komt de volgende stap van onder tevoorschijn terwijl de vorige naar boven wegvaagt.
+// Op de computer (en een liggende gsm) blijft elke stap even staan en schuift de volgende eroverheen
+// (zie .process--stack in de CSS; dat doet de browser zelf). Hier zetten we alleen de maten:
+// net onder de rij met het kruisje, en even hoog als het eerste scherm.
 // Op een gsm rechtop, een staande tablet of met minder beweging staan de stappen gewoon onder elkaar.
-const REVEAL_SHIFT = 64;   // zoveel pixels schuift een stap mee terwijl hij in of uit beeld komt
-let processSteps = [];
-let revealFrame = null;
-
 function pinProcess() {
-  processSteps = [...viewStage.querySelectorAll('.process__step')];
-  const reveal = !phone.matches && !lessMotion && processSteps.length > 0 && !viewProcess.hidden;
-  viewProcess.classList.toggle('process--reveal', reveal);
-  if (!reveal) {
-    processSteps.forEach((step) => step.style.removeProperty('--reveal'));
-    return;
-  }
+  const steps = viewStage.querySelectorAll('.process__step');
+  const stack = !phone.matches && !lessMotion && steps.length > 0 && !viewProcess.hidden;
+  viewProcess.classList.toggle('process--stack', stack);
+  if (!stack) return;
+  viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
   viewProcess.style.setProperty('--stage-height', `${firstScreen()}px`);
-  showProcessStep();
-}
-
-function showProcessStep() {
-  if (revealFrame || !viewProcess.classList.contains('process--reveal')) return;
-  revealFrame = requestAnimationFrame(() => {
-    revealFrame = null;
-    const barBottom = viewBar.offsetHeight;
-    const middle = barBottom + firstScreen() / 2;   // het midden van wat je ziet onder de rij met het kruisje
-    processSteps.forEach((step) => {
-      const box = step.getBoundingClientRect();
-      // -1 = een heel scherm onder het midden, 0 = in het midden, 1 = een heel scherm erboven
-      const away = (middle - (box.top + box.height / 2)) / box.height;
-      // Rond het midden helemaal zichtbaar, een half scherm verder helemaal weg
-      const visible = Math.min(1, Math.max(0, 1 - (Math.abs(away) - 0.15) * 2.2));
-      step.style.setProperty('--reveal', visible.toFixed(3));
-      step.style.setProperty('--shift', `${(-away * REVEAL_SHIFT).toFixed(1)}px`);
-    });
-  });
 }
 
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
 // zo schuiven de beelden eronderdoor en staat het kruisje nooit over een beeld.
 viewPage.addEventListener('scroll', () => {
   view.classList.toggle('is-scrolled', viewPage.scrollTop > 0);
-  showProcessStep();
 }, { passive: true });
 
 viewHero.addEventListener('click', zoomIn);

@@ -916,25 +916,27 @@ button {
   text-wrap: balance;
 }
 
-/* Eén stap per scherm (computer en liggende gsm, zie "Proces: één stap per scherm" in js/project.js).
-   De pagina scrolt gewoon. Elke stap is even hoog als het eerste scherm, met de rij in het midden,
-   dus je ziet er telkens één. Terwijl je scrolt, komt de volgende stap van onder rustig tevoorschijn
-   en vaagt de vorige weg terwijl hij naar boven verdwijnt: js/project.js zet --reveal (0 = weg, 1 = in beeld)
-   en --shift volgens waar de stap op het scherm staat. Alleen opacity en translate: dat blijft vloeiend.
-   Zonder .process--reveal (gsm rechtop, staande tablet, minder beweging) staan de stappen gewoon onder elkaar. */
-.process--reveal {
+/* Gestapeld (computer en liggende gsm, zie "Proces: gestapeld" in js/project.js).
+   Elke stap is een scherm hoog en blijft even staan (sticky, net onder de rij met het kruisje).
+   Scrol je verder, dan schuift de volgende stap er van onder overheen en bedekt hem: daarom heeft elke stap
+   een witte achtergrond. Alleen de browser zelf doet dit (sticky), er draait geen script tijdens het scrollen.
+   Zonder .process--stack (gsm rechtop, staande tablet, minder beweging) staan de stappen gewoon onder elkaar. */
+.process--stack {
   padding-top: 0;
 }
 
-.process--reveal .process__stage {
+.process--stack .process__stage {
   gap: 0;
 }
 
-.process--reveal .process__step {
+.process--stack .process__step {
+  position: sticky;
+  top: var(--stage-top);
   align-content: center;
   min-height: var(--stage-height);
-  opacity: var(--reveal, 1);
-  translate: 0 var(--shift, 0);
+  margin-inline: calc(-1 * var(--margin));   /* het wit loopt tot de randen van het scherm */
+  padding-inline: var(--margin);
+  background: var(--white);
 }
 
 /* Gescrold naar het proces: de rij met het kruisje wordt een witte strook, de beelden schuiven eronderdoor */
