@@ -84,8 +84,11 @@ const videoWatcher = new IntersectionObserver((entries) => {
     const visible = entry.isIntersecting && (video.hasStarted || video.isStored || entry.intersectionRatio >= START_SHARE);
     video.isVisible = visible;
 
+    // Ook de video die naar een open project verhuisde (het grote beeld): scrol je daar naar het proces,
+    // dan pauzeert hij, en scrol je terug naar boven, dan speelt hij weer. Groot bekeken (met geluid) blijft
+    // hij met rust: daar regelt js/project.js het afspelen.
     if (!visible) video.pause();
-    else if (!document.querySelector('.project.is-open')) playCardVideo(video);
+    else if (!document.querySelector('.project.is-open') || video.closest('.project__hero')) playCardVideo(video);
   });
 }, { threshold: [0, START_SHARE] });
 
