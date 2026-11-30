@@ -778,9 +778,18 @@ function stopNudge(instant = false) {
     if (!instant && now !== 'none') back = part.animate([{ transform: now }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
   });
   nudgeMoves = [];
-  // De witte strook achter het kruisje (zie nudge) mag weg zodra de inhoud weer op zijn plek staat
-  if (back) back.onfinish = () => { viewBar.style.background = ''; };
-  else viewBar.style.background = '';
+  // De stappen krijgen hun witte vlak terug (zie clearPanels): meteen als je echt scrolt, want dan moet een stap
+  // het project bedekken; anders pas als de inhoud weer op zijn plek staat
+  if (back && viewPage.scrollTop === 0) back.onfinish = () => clearPanels(false);
+  else clearPanels(false);
+}
+
+// Tijdens de hint zijn de witte vlakken van de stappen doorzichtig. Anders schuift er onderaan een wit vlak over
+// de bewegende achtergrond, terwijl je het project nog ziet: zo komt alleen het beeld en de tekst van stap 1 piepen.
+function clearPanels(clear) {
+  viewStage.querySelectorAll('.process__step').forEach((step) => {
+    step.style.background = clear ? 'transparent' : '';
+  });
 }
 
 function nudge() {
@@ -800,9 +809,8 @@ function nudge() {
   ];
   // De inhoud verschuift, niet de vakken waar de pagina op vastklikt (het project en de ankers van het proces)
   nudgeMoves = [viewHero, viewContent, viewStage].map((part) => part.animate(frames, { duration: 1700 }));
-  // Zoals bij echt scrollen: de rij met het kruisje is een witte strook, de inhoud schuift eronderdoor
-  viewBar.style.background = 'var(--white)';
-  nudgeMoves[0].onfinish = () => { viewBar.style.background = ''; };
+  clearPanels(true);
+  nudgeMoves[0].onfinish = () => clearPanels(false);
 }
 
 function scheduleNudge() {
