@@ -6,7 +6,8 @@
 /* Een laag over de hele Work pagina. Doorzichtig, zodat je ook hier de bewegende achtergrond ziet:
    het menu en de carrousel eronder vervagen zelf (zie globals.css). */
 .project {
-  --bar-height: calc(88 * var(--u));   /* de rij met het kruisje bovenaan */
+  --bar-height: calc(124 * var(--u));   /* de rij met het kruisje bovenaan */
+  --bar-room: calc(64 * var(--u));      /* zoveel hoogte houdt het beeld vrij voor die rij */
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -45,23 +46,24 @@
 }
 
 /* De bovenste rij van een project: rechts het kruisje, op de hoogte van het menu.
-   Scrolt de pagina, dan blijft de rij bovenaan staan (sticky) en schuift het beeld eronderdoor. */
+   Scrolt de pagina, dan blijft de rij bovenaan staan (sticky) en schuift het beeld eronderdoor.
+   De padding laat in het midden een vak van 48px over: daarin staat het kruisje, op zijn oorspronkelijke plek. */
 .bar {
   position: sticky;
   top: 0;
   z-index: 1;
   display: flex;
   flex: none;
-  align-items: flex-start;
+  align-items: center;
   justify-content: flex-end;
   height: var(--bar-height);
-  padding: 10px var(--margin) 0;
+  padding: calc(var(--nav-top) - 10 * var(--u)) var(--margin) calc(22 * var(--u));
 }
 
-/* De knop van Arc heeft links en rechts 16px rond het icoon: zoveel schuift hij naar rechts,
-   zodat het kruisje zelf gelijk ligt met de rechterrand van de pagina. */
+/* De knop van Arc heeft ruimte rond het icoon: zoveel schuift hij naar rechts,
+   zodat de lijnen van het kruisje zelf gelijk liggen met de rechterrand van de pagina. */
 .close {
-  margin-right: calc(-1 * var(--space-4));
+  margin-right: calc(-1 * var(--space-4) - 3 * var(--u));
 }
 
 /* Geluid: een klein zwevend paneel in de hoek rechtsonder van de grote video, met het volumeschuifje van Arc
@@ -114,7 +116,7 @@
 .intro {
   --hero-ratio: 1;
   --hero-share: 0.55;
-  --hero-size: min((100svh - var(--bar-height) - 2 * var(--nav-top)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * var(--hero-share));
+  --hero-size: min((100svh - var(--bar-room) - 2 * var(--nav-top)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * var(--hero-share));
   --hero-scale: 1;   /* project-view.tsx zet dit lager als de tekst anders niet past */
   display: grid;
   flex: 1 0 auto;
@@ -146,6 +148,7 @@
   overflow: hidden;
   aspect-ratio: var(--hero-ratio);
   border-radius: var(--media-radius);
+  corner-shape: var(--media-corner);
   background: var(--surface-muted);
   cursor: zoom-in;
 }
@@ -162,6 +165,7 @@
   position: fixed;
   z-index: 11;
   overflow: hidden;
+  corner-shape: var(--media-corner);
   pointer-events: none;
   transform-origin: 0 0;
 }
@@ -183,6 +187,7 @@
   position: fixed;
   max-width: none;
   border-radius: var(--media-radius);
+  corner-shape: var(--media-corner);
   object-fit: cover;
   transform-origin: 0 0;
 }
@@ -282,7 +287,7 @@
 
 .step {
   --step-ratio: 16 / 9;
-  --step-size: min((100svh - var(--bar-height) - 2 * var(--nav-top)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
+  --step-size: min((100svh - var(--bar-room) - 2 * var(--nav-top)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
   display: grid;
   grid-template-columns: var(--step-size) minmax(0, 1fr);
   gap: clamp(calc(48 * var(--u)), 5vw, calc(96 * var(--u)));
@@ -292,6 +297,7 @@
   width: 100%;
   height: auto;
   border-radius: var(--media-radius);
+  corner-shape: var(--media-corner);
   background: var(--surface-muted);   /* zolang het beeld nog laadt */
 }
 
@@ -305,9 +311,10 @@
   min-width: 0;
 }
 
-/* De titel van een stap komt binnen met de in-view-title van Arc. margin-top: de bovenkant van de letters
-   ligt gelijk met het beeld, zoals bij de titel van het project. */
-.stepTitle {
+/* De titel van een stap komt binnen met de tekstanimatie van Arc (text-reveal), zoals de andere titels.
+   margin-top: de bovenkant van de letters ligt gelijk met het beeld, zoals bij de titel van het project. */
+.text .stepTitle {
+  max-width: none;
   margin-top: -0.25em;
   font-size: calc(var(--text-xl) * var(--fit, 1));
   line-height: 1.3;
@@ -327,6 +334,12 @@
 /* De uitleg en het lijstje van een stap komen na de titel binnen, zodra de stap in beeld schuift
    (data-in, gezet door project-view.tsx). Schuift de stap weer uit beeld, dan begint het de volgende keer opnieuw. */
 @media (prefers-reduced-motion: no-preference) {
+  /* De titel is weg tot de stap in beeld is: dan begint de tekstanimatie van Arc */
+  .text:not([data-in]) .stepTitle {
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-exit);
+  }
+
   .stepBody,
   .text .info {
     opacity: 0;
@@ -432,11 +445,11 @@
 
 @media (max-width: 768px) {
   .project {
-    --bar-height: 60px;
+    --bar-height: 72px;
   }
 
   .bar {
-    padding-top: 8px;
+    padding: calc(var(--nav-top) - 12px) var(--margin) 8px;
     background: var(--background);   /* het beeld schuift eronderdoor en het kruisje staat nooit over je video */
   }
 
@@ -495,7 +508,7 @@
     gap: calc(8px * var(--fit, 1));
   }
 
-  .stepTitle {
+  .text .stepTitle {
     margin-top: 0;
     font-size: calc(var(--text-lg) * var(--fit, 1));
     line-height: 1.35;
@@ -520,16 +533,17 @@
 /* Liggende gsm of laag venster: het beeld links, de tekst rechts, alles compacter */
 @media (max-height: 560px) and (orientation: landscape) {
   .project {
-    --bar-height: 48px;
+    --bar-height: 50px;
+    --bar-room: 40px;
   }
 
   .bar {
-    padding-top: 2px;
+    padding: calc(var(--nav-top) - 10px) var(--margin) 0;
     background: none;   /* een liggende gsm scrolt het project niet: daar geen strook */
   }
 
   .intro {
-    --hero-size: min((100svh - var(--bar-height) - 2 * var(--nav-top)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * 0.45);
+    --hero-size: min((100svh - var(--bar-room) - 2 * var(--nav-top)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * 0.45);
     align-content: center;
     grid-template-columns: calc(var(--hero-size) * var(--hero-scale)) minmax(0, 1fr);
     gap: 32px;
@@ -577,7 +591,7 @@
     gap: 6px;
   }
 
-  .stepTitle {
+  .text .stepTitle {
     margin-top: -0.2em;
     font-size: var(--text-lg);
     line-height: 1.25;

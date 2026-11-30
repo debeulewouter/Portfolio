@@ -2,14 +2,22 @@
 
 // Work: de projecten als carrousel, op elk scherm.
 //
-// De carrousel is die van Arc: slepen, vegen, de pijltjestoetsen, de bolletjes en de pijlen eronder.
+// Het scrollen zelf doet de browser (scroll-snap in de CSS). Dat voelt het meest natuurlijk,
+// met je trackpad op een laptop en met je vinger op een telefoon.
+//
 // De volgorde komt uit lib/projects.tsx (van oud naar nieuw) met "Coming soon" als laatste.
 // De pagina start op het nieuwste project: oudere staan links ervan, "Coming soon" rechts.
-// Klik je op het project in het midden, dan opent de projectpagina (components/site/project-view.tsx).
+//
+// Verder doet dit bestand:
+//   - de kaart in het midden is groot, de buren worden kleiner en vager (dat doet de CSS zelf tijdens het
+//     scrollen, zie .card in work.module.css; hier springen we alleen bij als je browser dat nog niet kan);
+//   - de bolletjes tonen welke kaart in het midden staat;
+//   - de bolletjes en de pijltjestoetsen schuiven naar een andere kaart;
+//   - met de muis kun je de carrousel slepen.
+// Klik je op een project, dan opent de projectpagina (components/site/project-view.tsx).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
-import { Carousel } from "@/components/arc/carousel/carousel";
 import { ProjectView } from "@/components/site/project-view";
 import type { ProjectViewHandle } from "@/components/site/project-view";
 import { cardVideoState, playCardVideo } from "@/lib/card-videos";
@@ -23,34 +31,197 @@ import styles from "./work.module.css";
 const START_SHARE = 0.15;
 const NEWEST = projects.length - 1;
 
-export function Work() {
-  const [index, setIndex] = useState(NEWEST);
-  const view = useRef<ProjectViewHandle>(null);
+// Zet het nieuwste project in het midden nog voor de browser de pagina tekent. Zonder dit zie je bij het laden
+// heel even het oudste project staan. Bij wisselen van pagina (zonder herladen) doet het effect hieronder dit.
+const START = `(function(){var g=document.currentScript.previousElementSibling,c=g&&g.children[${NEWEST}];if(c)g.scrollLeft=c.offsetLeft+c.offsetWidth/2-g.clientWidth/2})()`;
 
-  // Pijltjestoetsen werken overal op de pagina, ook als de carrousel zelf niet aangeklikt is.
-  // Staat een project open, dan heeft dat zijn eigen toetsen.
-  useEffect(() => {
+const never = () => () => {};
+
+interface Rail {
+  centerOn: (index: number) => void;
+  scrollToCard: (index: number) => void;
+}
+
+export function Work() {
+  const [active, setActive] = useState(NEWEST); // welke kaart in het midden staat
+  const grid = useRef<HTMLDivElement>(null);
+  const rail = useRef<Rail | null>(null);
+  const view = useRef<ProjectViewHandle>(null);
+  // Alleen in de pagina zoals ze van de server komt: daar voert de browser het scriptje uit voor hij tekent
+  const fromServer = useSyncExternalStore(never, () => false, () => true);
+
+  // useLayoutEffect: de carrousel staat op zijn plek voor de browser tekent
+  useLayoutEffect(() => {
+    const row = grid.current;
+    if (!row) return;
+    const cards = [...row.children] as HTMLElement[];
+
+    // Kan de browser animaties aan het scrollen koppelen? Dan schaalt de CSS de kaarten,
+    // buiten JavaScript om. Dat blijft vloeiend, ook als je heel snel scrolt.
+    const cssScales = CSS.supports("animation-timeline: view()");
+
+    let activeIndex = NEWEST;
+    let frame = 0;
+    // Posities van de kaarten. Die veranderen alleen als het venster van grootte verandert,
+    // dus we meten ze één keer in plaats van bij elk beeldje.
+    let centers: number[] = [];
+    let cardWidth = 0;
+    let rowWidth = 0;
+
+    const measure = () => {
+      centers = cards.map((card) => card.offsetLeft + card.offsetWidth / 2);
+      cardWidth = cards[0]?.offsetWidth ?? 0;
+      rowWidth = row.clientWidth;
+    };
+
+    // Kaart in het midden zetten, zonder animatie (bij het laden, en als een project sluit)
+    const centerOn = (index: number) => {
+      activeIndex = Math.max(0, Math.min(index, cards.length - 1));
+      row.scrollLeft = centers[activeIndex]! - rowWidth / 2;
+      update();
+    };
+
+    // Met een vloeiende animatie
+    const scrollToCard = (index: number) => {
+      cards[Math.max(0, Math.min(index, cards.length - 1))]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    };
+
+    // Kaarten schalen en het actieve bolletje kiezen
+    function update() {
+      frame = 0;
+      // Alleen scrollLeft lezen: de rest is al gemeten. Zo hoeft de browser niets opnieuw uit te rekenen.
+      const center = row!.scrollLeft + rowWidth / 2;
+      let closest = Infinity;
+      centers.forEach((cardCenter, index) => {
+        const distance = Math.abs(cardCenter - center);
+        if (distance < closest) {
+          closest = distance;
+          activeIndex = index;
+        }
+      });
+      // Oudere browser: dan schalen we hier, alleen de kaarten rond het midden. 0 is in het midden, 1 is één kaart verder.
+      if (!cssScales) {
+        for (let index = activeIndex - 3; index <= activeIndex + 3; index++) {
+          const card = cards[index];
+          if (!card) continue;
+          const distance = Math.min(Math.abs(centers[index]! - center) / cardWidth, 1);
+          card.style.scale = String(1 - 0.1 * distance);
+          card.style.opacity = String(1 - 0.6 * distance);
+        }
+      }
+      setActive(activeIndex);
+    }
+
+    // Maximaal één update per beeldje van het scherm
+    const requestUpdate = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const onResize = () => {
+      measure();
+      centerOn(activeIndex);
+    };
+    row.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", onResize);
+
+    // Start op het nieuwste project
+    measure();
+    centerOn(activeIndex);
+
+    // Pijltjestoetsen, behalve als een project open staat: dat heeft zijn eigen toetsen
     const onKey = (event: KeyboardEvent) => {
       if (document.body.hasAttribute("data-project-open") || event.altKey || event.ctrlKey || event.metaKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("[aria-roledescription='carousel'], input, textarea, [role='dialog']")) return; // dat regelt Arc zelf
-      if (event.key === "ArrowLeft") setIndex((current) => Math.max(0, current - 1));
-      if (event.key === "ArrowRight") setIndex((current) => Math.min(projects.length, current + 1));
+      if (event.key === "ArrowLeft") scrollToCard(activeIndex - 1);
+      if (event.key === "ArrowRight") scrollToCard(activeIndex + 1);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+
+    // Slepen met de muis. Trackpad en vinger scrollen vanzelf; een muis kan dat niet, dus die mag slepen.
+    let dragStartX: number | null = null; // waar de muis begon, null als je niet sleept
+    let dragStartScroll = 0;
+    let dragStartIndex = 0;
+    let dragged = false; // echt gesleept? Dan telt het niet als klik.
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      dragStartX = event.clientX;
+      dragStartScroll = row.scrollLeft;
+      dragStartIndex = activeIndex;
+      dragged = false;
+    };
+
+    const endDrag = () => {
+      if (dragStartX === null) return;
+      const distance = row.scrollLeft - dragStartScroll;
+      dragStartX = null;
+      if (!dragged) return;
+      row.removeAttribute("data-dragging");
+      update();
+      // De klik die meteen na het loslaten komt, negeren we (zie hieronder). Daarna weer normaal.
+      window.setTimeout(() => { dragged = false; }, 0);
+      // Een stukje gesleept maar nog op dezelfde kaart? Dan toch naar de buur.
+      let target = activeIndex;
+      const threshold = cardWidth * 0.15;
+      if (target === dragStartIndex && distance > threshold) target += 1;
+      if (target === dragStartIndex && distance < -threshold) target -= 1;
+      scrollToCard(target);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (dragStartX === null) return;
+      // Knop al los zonder dat de browser het meldde (bv. na Ctrl-klik: dan opent het snelmenu)?
+      // Dan stopt het slepen hier, anders schuift de carrousel mee met je muis zonder dat je iets indrukt.
+      if (!(event.buttons & 1)) {
+        endDrag();
+        return;
+      }
+      const distance = event.clientX - dragStartX;
+      // Pas vanaf 5 pixels is het slepen, zo blijft een gewone klik een klik
+      if (!dragged && Math.abs(distance) > 5) {
+        dragged = true;
+        row.setAttribute("data-dragging", "");
+      }
+      if (dragged) row.scrollLeft = dragStartScroll - distance;
+    };
+
+    // Na het slepen geen klik, anders opent het project
+    const onClickCapture = (event: MouseEvent) => {
+      if (dragged) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      // Klik je op een project terwijl de kaarten nog binnenkomen? Dan staat alles meteen op zijn plek.
+      // Zo vliegt het beeld vanaf de juiste plek en zie je het tijdens de vlucht niet dubbel.
+      document.getAnimations()
+        .filter((animation) => (animation as CSSAnimation).animationName?.startsWith("piece-"))
+        .forEach((animation) => animation.finish());
+    };
+    // Voorkomt dat de browser een link of beeld als "sleepbaar" oppakt
+    const onDragStart = (event: DragEvent) => event.preventDefault();
+
+    row.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+    row.addEventListener("click", onClickCapture, true);
+    row.addEventListener("dragstart", onDragStart);
+
+    rail.current = { centerOn, scrollToCard };
+
+    return () => {
+      cancelAnimationFrame(frame);
+      row.removeEventListener("scroll", requestUpdate);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("keydown", onKey);
+      row.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
+      row.removeEventListener("click", onClickCapture, true);
+      row.removeEventListener("dragstart", onDragStart);
+      rail.current = null;
+    };
   }, []);
 
-  // Klik je op een project terwijl de kaarten nog binnenkomen? Dan staat alles meteen op zijn plek.
-  // Zo vliegt het beeld vanaf de juiste plek en zie je het tijdens de vlucht niet dubbel.
-  const open = (project: number) => {
-    document.getAnimations()
-      .filter((animation) => (animation as CSSAnimation).animationName?.startsWith("piece-"))
-      .forEach((animation) => animation.finish());
-    view.current?.open(project);
-  };
-
-  const label = (slide: number) => projects[slide]?.title ?? "Coming soon";
+  const titles = [...projects.map((project) => project.title), "Coming soon"];
 
   return (
     <>
@@ -58,22 +229,33 @@ export function Work() {
         {/* De titel van de pagina: onzichtbaar, maar Google en schermlezers weten zo waar deze pagina over gaat */}
         <h1 className="visually-hidden">Work by Wouter De Beule</h1>
 
-        <Carousel className={`${styles.carousel} piece`} label="Projects" index={index} onIndexChange={setIndex} slideSize="var(--card-width)" slideLabel={label}>
-          {projects.map((project, i) => <Card key={project.slug} project={project} onOpen={() => open(i)} />)}
-          <div key="soon" className={styles.card}>
+        <section ref={grid} className={styles.grid} aria-label="Projects">
+          {projects.map((project, index) => (
+            <Card key={project.slug} project={project} first={index === NEWEST} onOpen={() => view.current?.open(index)} />
+          ))}
+          {/* "Coming soon": ziet eruit als een kaart, maar je kunt hem niet openen */}
+          <div className={styles.card} data-soon="">
             <div className={`${styles.media} ${styles.soon}`}>More soon</div>
-            <h2 className={`${styles.title} ${styles.muted}`}>Coming soon</h2>
+            <h2 className={styles.title}>Coming soon</h2>
           </div>
-        </Carousel>
+        </section>
+        {fromServer ? <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: START }} /> : null}
+
+        {/* Onder de carrousel: de bolletjes, één per kaart. Het actieve bolletje wordt een streepje. */}
+        <div className={styles.dots}>
+          {titles.map((title, index) => (
+            <button key={title} type="button" className={styles.dot} aria-label={`Go to ${title}`} aria-current={index === active} onClick={() => rail.current?.scrollToCard(index)} />
+          ))}
+        </div>
       </main>
 
-      <ProjectView ref={view} projects={projects} onShow={setIndex} />
+      <ProjectView ref={view} projects={projects} onShow={(index) => rail.current?.centerOn(index)} />
     </>
   );
 }
 
 /** Eén project in de carrousel: de video, daaronder de titel links en het jaar rechts, en het soort project eronder. */
-function Card({ project, onOpen }: { project: Project; onOpen: () => void }) {
+function Card({ project, first, onOpen }: { project: Project; first: boolean; onOpen: () => void }) {
   const media = useRef<HTMLDivElement>(null);
 
   // De video maken we zelf en niet via React: hij verhuist naar de projectpagina en terug, en React mag hem
@@ -124,15 +306,16 @@ function Card({ project, onOpen }: { project: Project; onOpen: () => void }) {
     };
   }, [project]);
 
+  // Het nieuwste project komt als eerste binnen, stuk voor stuk; de kaarten ernaast volgen (zie work.module.css)
   return (
-    <article className={styles.card}>
-      <div ref={media} className={styles.media} data-card-media="" style={{ "--poster": `url("${project.video.poster}")` } as CSSProperties} />
-      <h2 className={styles.title}>
+    <article className={styles.card} data-card="" data-first={first || undefined}>
+      <div ref={media} className={`${styles.media} piece`} data-card-media="" style={{ "--poster": `url("${project.video.poster}")` } as CSSProperties} />
+      <h2 className={`${styles.title} piece`}>
         {/* De knop bedekt de hele kaart (zie ::after in de CSS): klikken op het beeld opent het project */}
         <button type="button" className={styles.open} data-card-open="" onClick={onOpen}>{project.title}</button>
       </h2>
-      <p className={styles.year}>{project.year}</p>
-      <p className={styles.kind}>{project.kind}</p>
+      <p className={`${styles.year} piece`}>{project.year}</p>
+      <p className={`${styles.kind} piece`}>{project.kind}</p>
     </article>
   );
 }

@@ -6,11 +6,38 @@
   flex: none;
 }
 
-/* Arc zet zijn header in een kolom van 1200px. Deze site loopt van marge tot marge, dus de naam links
-   staat hier op dezelfde lijn als de inhoud eronder. */
+/* Het menu staat op de hoogte van het oorspronkelijke menu, en dus ook van het kruisje in een project:
+   --shift duwt de header van Arc (64px hoog) zo ver omlaag. De negatieve marge geeft die ruimte terug,
+   zodat de inhoud eronder op zijn oorspronkelijke plek blijft. */
+.header {
+  --shift: calc(var(--nav-top) + 14 * var(--u) - 32px);
+  padding-top: var(--shift);
+  margin-bottom: calc(-18 * var(--u));
+}
+
+/* Arc zet zijn header in een kolom van 1200px. Deze site loopt van marge tot marge. */
 .header > :global(header) > div {
   max-width: none;
   padding-inline: var(--margin);
+}
+
+/* Geen naam linksboven: het vak van Arc blijft (het houdt de links in het midden), de inhoud is weg */
+.header > :global(header) > div > div:first-child > div:first-child {
+  visibility: hidden;
+}
+
+@media (max-width: 768px) {
+  .header {
+    --shift: 11px;
+    margin-bottom: -21px;
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .header {
+    --shift: 0px;
+    margin-bottom: -21px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

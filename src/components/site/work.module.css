@@ -1,21 +1,42 @@
-/* Work: de carrousel van Arc staat verticaal in het midden van wat overblijft onder het menu,
-   en loopt tot aan de randen van het scherm. De pagina past op het scherm zonder scrollen. */
+/* Work: de pagina vult het scherm. Carrousel en bolletjes staan verticaal in het midden van wat overblijft
+   onder het menu, met boven en onder evenveel ruimte. De auto marges centreren, maar duwen op een klein
+   scherm niets boven het menu uit. */
 .page {
   display: flex;
   flex: 1;
   flex-direction: column;
-  justify-content: center;
   min-width: 0;
   padding-block: var(--content-top);
 
   /* De kaart is nooit breder dan 840 px, en past altijd in de hoogte van het scherm:
-     24rem is alles behalve het beeld (menu, titel, bolletjes en witruimte). Het beeld is 3:2. */
-  --card-width: min(calc(840 * var(--u)), 50vw, (100svh - 24rem) * 1.5);
+     394 is alles behalve het beeld (menu, titel, bolletjes en witruimte). Het beeld is 3:2. */
+  --card-width: min(calc(840 * var(--u)), 50vw, (100svh - calc(394 * var(--u))) * 1.5);
   --card-ratio: 3 / 2;
+  --card-gap: calc(48 * var(--u));
 }
 
-.carousel {
+/* De rij met kaarten. Scrollen doet de browser zelf: met je trackpad of je vinger.
+   scroll-snap laat elke kaart in het midden vastklikken. De rij loopt tot aan de randen van het scherm,
+   en de padding zorgt dat de eerste en laatste kaart ook in het midden kunnen staan. */
+.grid {
+  position: relative;   /* work.tsx meet de kaarten vanaf hier */
+  display: flex;
   flex: none;
+  gap: var(--card-gap);
+  margin-top: auto;
+  padding-inline: calc((100% - var(--card-width)) / 2);
+  /* Ruimte onderaan voor de kaarten die binnenkomen, anders knipt de rij hun tekst af.
+     De negatieve marge haalt die ruimte weer weg: alles blijft op dezelfde plek staan. */
+  padding-bottom: 20px;
+  margin-bottom: -20px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.grid::-webkit-scrollbar {
+  display: none;
 }
 
 /* Een kaart: het beeld over de hele breedte, daaronder de titel links en het jaar rechts,
@@ -23,9 +44,38 @@
 .card {
   position: relative;
   display: grid;
+  flex: 0 0 var(--card-width);
   grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
   align-items: baseline;
   column-gap: var(--space-4);
+  scroll-snap-align: center;
+}
+
+/* De kaart in het midden is groot, de buren kleiner en vager.
+   De browser koppelt deze animatie zelf aan het scrollen van de rij (view timeline).
+   Dat draait buiten JavaScript om, op de grafische kaart: vloeiend, ook bij heel snel scrollen.
+   Het bereik loopt van één kaartbreedte rechts van het midden tot één kaartbreedte links ervan.
+   Oudere browsers slaan dit over, daar doet work.tsx het. */
+@supports (animation-timeline: view()) {
+  .card {
+    animation: card-focus linear both;
+    animation-timeline: view(inline);
+    animation-range: cover calc(50% - var(--card-width)) cover calc(50% + var(--card-width));
+  }
+}
+
+@keyframes card-focus {
+  0%,
+  100% {
+    scale: 0.9;
+    opacity: 0.4;
+  }
+
+  50% {
+    scale: 1;
+    opacity: 1;
+  }
 }
 
 .media {
@@ -34,6 +84,7 @@
   aspect-ratio: var(--card-ratio);
   margin-bottom: var(--space-4);
   border-radius: var(--media-radius);
+  corner-shape: var(--media-corner);
   background: var(--surface-muted) var(--poster, none) center / cover no-repeat;
 }
 
@@ -85,17 +136,98 @@
   color: var(--text-muted);
 }
 
-.muted {
+.card[data-soon] .title {
   color: var(--text-secondary);
+}
+
+/* De kaart in het midden komt stuk voor stuk binnen (beeld, titel en jaar, soort project),
+   dan de kaarten ernaast, dan de bolletjes. De kaart zelf animeert niet: die heeft al card-focus. */
+.card {
+  --piece: 3;
+}
+
+.card[data-first] .media {
+  --piece: 0;
+}
+
+.card[data-first] .title,
+.card[data-first] .year {
+  --piece: 1;
+}
+
+.card[data-first] .kind {
+  --piece: 2;
+}
+
+/* Onder de carrousel: de bolletjes */
+.dots {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  margin-top: calc(32 * var(--u));
+  margin-bottom: auto;
+}
+
+/* Het actieve bolletje wordt een streepje.
+   De padding maakt de knop groter om op te klikken, zonder dat je het ziet. */
+.dot {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: calc(8 * var(--u));
+  background: var(--foreground);
+  background-clip: content-box;
+  opacity: 0.2;
+  cursor: pointer;
+  transition: width var(--duration-considered) var(--ease-standard), opacity var(--duration-considered) var(--ease-standard);
+}
+
+/* aria-current: zo hoort ook een schermlezer welk bolletje actief is */
+.dot[aria-current="true"] {
+  width: calc(40 * var(--u));
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dots {
+    animation: piece-fade var(--duration-considered) var(--ease-standard) backwards;
+    animation-delay: calc(var(--piece-wait, 80ms) + 4 * 80ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    transition: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Met de muis kun je de carrousel slepen */
+  .grid {
+    cursor: grab;
+  }
+}
+
+/* Tijdens het slepen: geen vastklikken (dat doet work.tsx bij het loslaten) en geen tekst selecteren */
+.grid[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.grid[data-dragging] .open {
+  cursor: grabbing;
 }
 
 /* Gsm rechtop: smallere kaarten met staande beelden (4:5, dus de breedte is 0.8 keer de hoogte).
    Is je scherm laag, dan wordt de kaart kleiner, zodat alles past zonder te scrollen:
-   190px is alles behalve het beeld (menu, titel, jaar, bolletjes). */
+   178px is alles behalve het beeld (menu, titel, jaar, bolletjes). */
 @media (max-width: 768px) {
   .page {
-    --card-width: min(78vw, (100svh - 190px - 2 * var(--content-top)) * 0.8);
+    --card-width: min(78vw, (100svh - 178px - 2 * var(--content-top)) * 0.8);
     --card-ratio: 4 / 5;
+    --card-gap: 16px;
   }
 
   .media {
@@ -110,13 +242,18 @@
   .kind {
     font-size: var(--text-sm);
   }
+
+  .dots {
+    margin-top: 24px;
+  }
 }
 
-/* Laag scherm (een gsm die je liggend houdt): liggende beelden. 196px is alles behalve het beeld. */
+/* Laag scherm (een gsm die je liggend houdt): liggende beelden. 164px is alles behalve het beeld. */
 @media (max-height: 560px) and (orientation: landscape) {
   .page {
-    --card-width: min(60vw, (100svh - 196px) * 1.5);
+    --card-width: min(60vw, (100svh - 164px) * 1.5);
     --card-ratio: 3 / 2;
+    --card-gap: 16px;
   }
 
   .media {
@@ -134,5 +271,9 @@
 
   .kind {
     margin-top: 0;
+  }
+
+  .dots {
+    margin-top: 12px;
   }
 }

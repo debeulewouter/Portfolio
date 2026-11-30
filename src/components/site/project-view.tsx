@@ -18,7 +18,6 @@ import { Volume2, VolumeX, X } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { Slider } from "@/components/arc/slider/slider";
 import { TextReveal } from "@/components/arc/text-reveal/text-reveal";
-import { InViewTitle } from "@/components/arc/in-view-title/in-view-title";
 import { holdBackdrop } from "@/lib/backdrop";
 import { cardVideoState, playCardVideo } from "@/lib/card-videos";
 import type { Project, ProjectStep } from "@/lib/projects";
@@ -199,6 +198,9 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       const timing: KeyframeAnimationOptions = { duration: opening ? FLIGHT : SETTLE, easing: opening ? SPRING : STANDARD, fill: "forwards" };
       const flight = ghost.animate(ghostSteps, timing);
       const parts = [flight, image.animate(imageSteps, timing)];
+      // Een kaart opzij is vervaagd: het beeld wordt tijdens de vlucht vol, niet in één klap
+      const card = media.closest<HTMLElement>("[data-card]");
+      if (opening && card) parts.push(ghost.animate({ opacity: [getComputedStyle(card).opacity, "1"] }, timing));
       // Allemaal op exact hetzelfde moment starten: lopen de twee lagen uit de pas, dan zie je een lege rand
       const startTime = document.timeline.currentTime;
       parts.forEach((part) => { part.startTime = startTime; });
@@ -313,6 +315,24 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
 
     // ---------- Openen en sluiten ----------
 
+    // Waar het beeld van een kaart staat als die kaart in het midden van de carrousel staat (op volle grootte).
+    // Vlak na het sluiten is de kaart soms nog verkleind: de carrousel schaalt de kaarten tijdens het scrollen.
+    function restingRect(media: HTMLElement): Rect {
+      const card = media.closest<HTMLElement>("[data-card]");
+      const mediaRect = media.getBoundingClientRect();
+      if (!card) return mediaRect;
+      const cardRect = card.getBoundingClientRect();
+      const scale = cardRect.width / card.offsetWidth || 1;
+      const centerX = cardRect.left + cardRect.width / 2;
+      const centerY = cardRect.top + cardRect.height / 2;
+      return {
+        left: centerX + (mediaRect.left - centerX) / scale,
+        top: centerY + (mediaRect.top - centerY) / scale,
+        width: mediaRect.width / scale,
+        height: mediaRect.height / scale,
+      };
+    }
+
     function open(index: number, addHistory = true) {
       const media = cardMedia(index);
       if (!media) return;
@@ -364,13 +384,15 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       holdBackdrop(false);
       document.body.toggleAttribute("data-project-open", false);
       setInert(behind(), false);
+      // De carrousel zet het project dat open stond in het midden
+      onShowRef.current(currentProject);
       cardOpener(currentProject)?.focus({ preventScroll: true });
 
       if (!media) return;
       // Staat het grote beeld nog (deels) in beeld? Dan krimpt het terug naar zijn kaart.
       // Ben je ver naar beneden gescrold, dan verdwijnt de pagina gewoon.
       if (!lessMotion && !wentBack && heroRect.bottom > 0) {
-        flyHero(heroRect, media.getBoundingClientRect(), media, video, media, false);
+        flyHero(heroRect, restingRect(media), media, video, media, false);
       } else if (video) {
         media.append(video);
         keepPlaying(video);
@@ -403,7 +425,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
           close(true);
         }
         // De carrousel staat misschien op een ander project: eerst dit project in het midden, dan openen
-        flushSync(() => onShowRef.current(index));
+        onShowRef.current(index);
         requestAnimationFrame(() => requestAnimationFrame(() => open(index, false)));
       } else if (isOpen()) {
         close(wentBack);
@@ -880,6 +902,9 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
 function Step({ step, number, scroller }: { step: ProjectStep; number: number; scroller: React.RefObject<HTMLDivElement | null> }) {
   const textRef = useRef<HTMLDivElement>(null);
   const inView = useInView(textRef, { root: scroller, amount: 0.5 });
+  // Telkens de stap in beeld schuift, speelt de titel opnieuw (een nieuwe key laat de tekstanimatie van Arc herbeginnen)
+  const [seen, setSeen] = useState({ inView: false, count: 0 });
+  if (inView !== seen.inView) setSeen({ inView, count: seen.count + (inView ? 1 : 0) });
   const shape = { ...(step.ratio ? { "--step-ratio": step.ratio } : {}), ...(step.share ? { "--step-share": step.share } : {}) } as CSSProperties;
 
   return (
@@ -895,7 +920,7 @@ function Step({ step, number, scroller }: { step: ProjectStep; number: number; s
         decoding="async"
       />
       <div ref={textRef} className={styles.text} data-in={inView || undefined}>
-        <InViewTitle as="h3" variant="word" once={false} text={step.title} className={styles.stepTitle} />
+        <TextReveal key={seen.count} as="h3" text={step.title} className={styles.stepTitle} />
         <p className={styles.stepBody}>{step.text}</p>
         <dl className={styles.info}>
           <div><dt>Step</dt><dd>{String(number).padStart(2, "0")}</dd></div>

@@ -36,6 +36,7 @@
   max-height: 100%;
   aspect-ratio: 816 / 787;
   border-radius: var(--media-radius);
+  corner-shape: var(--media-corner);
   object-fit: cover;             /* vult het kader, wat te veel is valt aan de randen weg */
   object-position: 50% 10%;      /* snijden we bij, dan vooral onderaan: je hoofd blijft altijd in beeld */
 }

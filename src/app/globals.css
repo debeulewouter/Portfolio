@@ -17,7 +17,17 @@ html {
   --margin: calc(120 * var(--u));                   /* marge links en rechts */
   --nav-top: calc(64 * var(--u));                   /* de hoogte van de rij bovenaan */
   --content-top: min(calc(80 * var(--u)), 8svh);    /* afstand tussen het menu en de inhoud, kleiner op een laag scherm */
-  --media-radius: var(--radius-panel);              /* de afgeronde hoeken van elk beeld en elke video */
+  /* De afgeronde hoeken van elk beeld en elke video. Browsers die het kennen tekenen een vloeiende hoek
+     (zoals op een iPhone app icoon) in plaats van een stuk cirkel: die heeft een grotere straal nodig om even rond te ogen. */
+  --media-radius: calc(14 * var(--u-root));
+  --media-corner: round;
+}
+
+@supports (corner-shape: squircle) {
+  :root {
+    --media-radius: calc(24 * var(--u-root));
+    --media-corner: squircle;
+  }
 }
 
 *,
@@ -140,6 +150,13 @@ body[data-project-open] {
     --margin: var(--space-6);
     --nav-top: 32px;
     --content-top: min(48px, 6svh);   /* op een lage gsm minder witruimte */
+    --media-radius: 12px;
+  }
+
+  @supports (corner-shape: squircle) {
+    :root {
+      --media-radius: 20px;
+    }
   }
 }
 

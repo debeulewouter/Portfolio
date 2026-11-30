@@ -10,7 +10,8 @@ import styles from "./header.module.css";
 const items = navigation.map((item) => ({ ...item }));
 
 /**
- * Het menu: de site-header van Arc, met je naam links en de drie pagina's in het midden.
+ * Het menu: de site-header van Arc, met de drie pagina's in het midden. De naam links toont deze site niet
+ * (zie header.module.css).
  * Op een smal scherm vouwt Arc de links zelf weg achter een menuknop.
  * Op de intro is er geen menu.
  */
