@@ -48,6 +48,9 @@ export function Header() {
         secondaryAction={null}
         primaryAction={null}
         sticky={false}
+        // Arc geeft de header een witte balk met een rand zodra de pagina scrolt. Deze site scrolt niet, maar een gsm
+        // veert wel door als je veegt: zonder dit flitst die balk dan achter het menu.
+        scrollThreshold={Number.POSITIVE_INFINITY}
       />
     </div>
   );
