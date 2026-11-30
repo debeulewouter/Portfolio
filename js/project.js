@@ -107,6 +107,7 @@ function fill(i) {
   const cardProcess = card.querySelector('.card__process');
   viewProcess.hidden = !cardProcess;
   viewStage.innerHTML = cardProcess ? cardProcess.innerHTML : '';
+  watchSteps();
 
   // Foto's uitpakken buiten het tekenen om, zodat een beeld nooit een beweging ophoudt
   viewPage.querySelectorAll('img').forEach((image) => {
@@ -750,9 +751,52 @@ function pinProcess() {
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
 // zo schuiven de beelden eronderdoor en staat het kruisje nooit over een beeld.
 viewPage.addEventListener('scroll', () => {
-  view.classList.toggle('is-scrolled', viewPage.scrollTop > 0);
-  if (viewPage.scrollTop > 0) stopNudge();
+  const scrolled = viewPage.scrollTop > 0;
+  const changed = scrolled !== view.classList.contains('is-scrolled');
+  view.classList.toggle('is-scrolled', scrolled);
+  if (scrolled) stopNudge();
+  if (changed) enterSteps();
 }, { passive: true });
+
+
+// ---------- Proces: de tekst komt binnen ----------
+
+// De tekst van een stap komt binnen zoals die van het project als je het opent: eerst de zin, dan de uitleg,
+// dan het lijstje (piece-in in de CSS, via .is-in op de stap). Dat start zodra de helft van de tekst in beeld
+// geschoven is, dus als de stap bijna op zijn plek staat. Schuift een stap weer helemaal uit beeld (je scrolt terug
+// omhoog), dan begint hij de volgende keer opnieuw. Een stap die onder de volgende ligt, houdt zijn tekst:
+// scrol je terug, dan staat hij er nog.
+// De browser kijkt zelf wat in beeld is (IntersectionObserver): er draait geen script tijdens het scrollen.
+const stepsInView = new Set();   // de stappen waarvan de tekst nu in beeld staat
+
+const stepWatcher = !lessMotion && 'IntersectionObserver' in window
+  ? new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const step = entry.target.closest('.process__step');
+      if (entry.intersectionRatio >= 0.5) stepsInView.add(step);
+      else if (!entry.isIntersecting) stepsInView.delete(step);   // pas weg als er niets meer van te zien is
+    });
+    enterSteps();
+  }, { root: viewPage, threshold: [0, 0.5] })
+  : null;
+
+// Bij elk project dat opent: de nieuwe stappen in het oog houden
+function watchSteps() {
+  viewProcess.classList.toggle('process--pieces', Boolean(stepWatcher));
+  if (!stepWatcher) return;
+  stepWatcher.disconnect();
+  stepsInView.clear();
+  viewStage.querySelectorAll('.process__text').forEach((text) => stepWatcher.observe(text));
+}
+
+// Alleen als je echt gescrold hebt. Bij de hint (de pagina piept even naar stap 1, zie hieronder) komt de tekst
+// ook in beeld, maar dan staat hij er gewoon: de animatie is voor het moment dat je zelf naar de stap gaat.
+function enterSteps() {
+  const scrolled = viewPage.scrollTop > 0;
+  viewStage.querySelectorAll('.process__step').forEach((step) => {
+    step.classList.toggle('is-in', scrolled && stepsInView.has(step));
+  });
+}
 
 
 // ---------- Hint: de pagina schuift even ----------

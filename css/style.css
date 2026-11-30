@@ -1278,7 +1278,10 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
   .work-nav,
   .is-entering .project__title,
   .is-entering .case__story,
-  .is-entering .case__info {
+  .is-entering .project__case .case__info,
+  .process__step.is-in .process__heading,
+  .process__step.is-in .process__story p,
+  .process__step.is-in .case__info {
     animation: piece-in var(--piece-time, 1.2s) cubic-bezier(0.4, 0, 0.2, 1) backwards;   /* zachte start, geen plotse sprong */
     animation-delay: calc(var(--piece-wait, 0.6s) + var(--step, 0) * var(--piece-step, 0.3s));
   }
@@ -1324,8 +1327,32 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     --step: 1;
   }
 
-  .is-entering .case__info {
+  .is-entering .project__case .case__info {
     --step: 2;
+  }
+
+  /* Proces: de tekst van een stap komt op dezelfde manier binnen als die van het project: eerst de zin (stap 0),
+     dan de uitleg, dan het lijstje. js/project.js zet .is-in op een stap zodra zijn tekst in beeld schuift
+     (zie "Proces: de tekst komt binnen"). Hier valt er geen vliegend beeld af te wachten, dus de wachttijd
+     vooraan is korter; het tempo daarna (0.3s tussen de stukken, 1.2s per stuk) is hetzelfde. */
+  .process__step {
+    --piece-wait: 0.2s;
+  }
+
+  .process__step.is-in .process__story p {
+    --step: 1;
+  }
+
+  .process__step.is-in .case__info {
+    --step: 2;
+  }
+
+  /* Tot het zover is, staat de tekst van een stap klaar maar onzichtbaar. Alleen als je echt gescrold hebt
+     (.is-scrolled): bij de hint na het openen (de pagina piept even naar stap 1) staat de tekst er gewoon.
+     De korte overgang is voor wie net tijdens die hint scrolt: de tekst vervaagt dan in plaats van weg te springen. */
+  .project.is-scrolled .process--pieces .process__step:not(.is-in) :is(.process__heading, .process__story p, .case__info) {
+    opacity: 0;
+    transition: opacity 0.15s;
   }
 }
 
