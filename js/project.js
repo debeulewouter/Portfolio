@@ -37,6 +37,24 @@ const FLIGHT = 700;   // zo lang vliegt het beeld tussen de kaart en de projectp
 const STEP_BREATH = 16;   // op een gsm: minstens zoveel wit onder het project en rond een processtap, in pixels
 const MIN_FIT = 0.75;     // kleiner dan dit schaalt een blok nooit mee: daaronder worden de letters te klein
 
+// De bewegende achtergrond (de <video class="backdrop"> achter alles) staat stil zolang een project open is.
+// Speelt hij mee, dan lopen er twee video's met een verschillend tempo (achtergrond 24, project 25 beelden per
+// seconde) en verlaagt Chrome het tempo van het hele scherm: de projectvideo slaat dan beelden over en hapert.
+const backdrop = document.querySelector('.backdrop');
+
+function holdBackdrop(hold) {
+  if (!backdrop) return;
+  if (hold) backdrop.pause();
+  else backdrop.play().catch(() => {});
+}
+
+// Start de achtergrond pas (hij laadt soms later dan de pagina) terwijl er een project open staat? Dan meteen weer stil.
+if (backdrop) {
+  backdrop.addEventListener('play', () => {
+    if (view.classList.contains('is-open')) backdrop.pause();
+  });
+}
+
 let currentProject = 0;   // welk project open staat
 let landHero = null;      // zet een vliegend beeld op zijn plek (zie flyHero)
 let closingWithControl = false;
@@ -326,6 +344,7 @@ function openProject(i, addHistory = true) {
     if (other !== video) other.pause();
   });
   view.classList.add('is-open');
+  holdBackdrop(true);
   document.body.classList.add('no-scroll');
   setInert(behind, true);
   // Een stap in de geschiedenis van de browser: zo sluit de terugknop het project (zie "Klikken en toetsen").
@@ -356,6 +375,7 @@ function closeProject(wentBack = false) {
 
   view.classList.toggle('is-instant', wentBack);
   view.classList.remove('is-open');
+  holdBackdrop(false);
   document.body.classList.remove('no-scroll');
   setInert(behind, false);
   // Laat de carrousel weten welk project open stond, dan zet hij dat in het midden
