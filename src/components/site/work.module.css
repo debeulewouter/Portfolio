@@ -1,0 +1,138 @@
+/* Work: de carrousel van Arc staat verticaal in het midden van wat overblijft onder het menu,
+   en loopt tot aan de randen van het scherm. De pagina past op het scherm zonder scrollen. */
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding-block: var(--content-top);
+
+  /* De kaart is nooit breder dan 840 px, en past altijd in de hoogte van het scherm:
+     24rem is alles behalve het beeld (menu, titel, bolletjes en witruimte). Het beeld is 3:2. */
+  --card-width: min(calc(840 * var(--u)), 50vw, (100svh - 24rem) * 1.5);
+  --card-ratio: 3 / 2;
+}
+
+.carousel {
+  flex: none;
+}
+
+/* Een kaart: het beeld over de hele breedte, daaronder de titel links en het jaar rechts,
+   en het soort project klein eronder */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-4);
+}
+
+.media {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  aspect-ratio: var(--card-ratio);
+  margin-bottom: var(--space-4);
+  border-radius: var(--media-radius);
+  background: var(--surface-muted) var(--poster, none) center / cover no-repeat;
+}
+
+/* Video vult het kader. Klikken en vegen gaan door naar de kaart eronder. */
+.media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.title {
+  font-size: var(--text-xl);
+  line-height: var(--leading-display);
+}
+
+/* De titel is de knop die het project opent. Zijn ::after ligt over de hele kaart. */
+.open {
+  border: 0;
+  border-radius: var(--radius-control);
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.year,
+.kind {
+  color: var(--text-secondary);
+}
+
+.kind {
+  grid-column: 1 / -1;
+  margin-top: var(--space-1);
+}
+
+/* "Coming soon": ziet eruit als een kaart, maar je kunt hem niet openen */
+.soon {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.muted {
+  color: var(--text-secondary);
+}
+
+/* Gsm rechtop: smallere kaarten met staande beelden (4:5, dus de breedte is 0.8 keer de hoogte).
+   Is je scherm laag, dan wordt de kaart kleiner, zodat alles past zonder te scrollen:
+   190px is alles behalve het beeld (menu, titel, jaar, bolletjes). */
+@media (max-width: 768px) {
+  .page {
+    --card-width: min(78vw, (100svh - 190px - 2 * var(--content-top)) * 0.8);
+    --card-ratio: 4 / 5;
+  }
+
+  .media {
+    margin-bottom: var(--space-3);
+  }
+
+  .title {
+    font-size: var(--text-lg);
+  }
+
+  .year,
+  .kind {
+    font-size: var(--text-sm);
+  }
+}
+
+/* Laag scherm (een gsm die je liggend houdt): liggende beelden. 196px is alles behalve het beeld. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .page {
+    --card-width: min(60vw, (100svh - 196px) * 1.5);
+    --card-ratio: 3 / 2;
+  }
+
+  .media {
+    margin-bottom: var(--space-2);
+  }
+
+  .title {
+    font-size: var(--text-base);
+  }
+
+  .year,
+  .kind {
+    font-size: var(--text-sm);
+  }
+
+  .kind {
+    margin-top: 0;
+  }
+}

@@ -1,0 +1,635 @@
+/* ==========================================================================
+   Projectpagina: één project groot, als case study
+   De toestanden (data-open, data-zoomed, data-scrolled ...) zet project-view.tsx.
+   ========================================================================== */
+
+/* Een laag over de hele Work pagina. Doorzichtig, zodat je ook hier de bewegende achtergrond ziet:
+   het menu en de carrousel eronder vervagen zelf (zie globals.css). */
+.project {
+  --bar-height: calc(88 * var(--u));   /* de rij met het kruisje bovenaan */
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--duration-standard) var(--ease-exit), visibility var(--duration-standard);
+}
+
+/* Terug met de terugknop van de browser: het project is meteen weg, zonder vervagen */
+.project[data-instant] {
+  transition: none;
+}
+
+/* Meteen zichtbaar bij openen, zodat het kruisje direct focus kan krijgen */
+.project[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--duration-considered) var(--ease-standard), visibility 0s;
+}
+
+/* Het project vult het scherm en scrolt zelf naar beneden. Onderaan evenveel witruimte als boven het menu. */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: var(--nav-top);
+  transition: opacity var(--duration-considered) var(--ease-standard);
+}
+
+.project[data-zoomed] .page {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* De bovenste rij van een project: rechts het kruisje, op de hoogte van het menu.
+   Scrolt de pagina, dan blijft de rij bovenaan staan (sticky) en schuift het beeld eronderdoor. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: flex-end;
+  height: var(--bar-height);
+  padding: 10px var(--margin) 0;
+}
+
+/* De knop van Arc heeft links en rechts 16px rond het icoon: zoveel schuift hij naar rechts,
+   zodat het kruisje zelf gelijk ligt met de rechterrand van de pagina. */
+.close {
+  margin-right: calc(-1 * var(--space-4));
+}
+
+/* Geluid: een klein zwevend paneel in de hoek rechtsonder van de grote video, met het volumeschuifje van Arc
+   en de knop om het geluid aan of uit te zetten. Alleen zichtbaar als de video groot staat én geluid heeft.
+   project-view.tsx zet in --zoom-right en --zoom-bottom waar die hoek ligt. */
+.audio {
+  position: fixed;
+  right: calc(var(--zoom-right, 0px) + var(--space-4));
+  bottom: calc(var(--zoom-bottom, 0px) + var(--space-4));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-floating);
+  opacity: 0;
+  transform: translateY(var(--space-2));
+  visibility: hidden;   /* zie je hem niet, dan kom je er met de Tab toets ook niet op */
+  /* Weggaan: meteen, zodra de video begint te krimpen. Anders blijft het paneel los op het scherm hangen. */
+  transition: opacity var(--duration-instant) var(--ease-exit), visibility var(--duration-instant), transform 0s var(--duration-instant);
+}
+
+/* Zonder schuifje (gsm, tablet): alleen de knop, dus rondom dezelfde ruimte */
+.audio[data-compact] {
+  padding: var(--space-2);
+}
+
+/* Binnenkomen: pas als de video groot staat, dan vaagt het paneel in en schuift het een klein stukje omhoog */
+.project[data-zoomed][data-has-sound] .audio {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity var(--duration-standard) var(--ease-standard) var(--duration-considered),
+    visibility 0s var(--duration-considered),
+    transform var(--duration-spring) var(--ease-spring) var(--duration-considered);
+}
+
+.volume {
+  width: calc(200 * var(--u));
+}
+
+/* Twee kolommen: links het beeld, rechts de titel en de info.
+   Het beeld heeft de vorm van de video zelf (--hero-ratio), zo wordt er nooit iets weggesneden. Het is zo groot dat
+   alles op het scherm past: de schermhoogte min de rij bovenaan en de witruimte onderaan.
+   Het beeld neemt nooit meer dan --hero-share van de breedte, zodat de tekst genoeg plaats heeft.
+   --hero-size is de breedte van het beeld. Blijft er hoogte over, dan staat alles in het midden. */
+.intro {
+  --hero-ratio: 1;
+  --hero-share: 0.55;
+  --hero-size: min((100svh - var(--bar-height) - 2 * var(--nav-top)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * var(--hero-share));
+  --hero-scale: 1;   /* project-view.tsx zet dit lager als de tekst anders niet past */
+  display: grid;
+  flex: 1 0 auto;
+  align-content: center;
+  grid-template-columns: calc(var(--hero-size) * var(--hero-scale)) minmax(0, 1fr);
+  gap: clamp(calc(48 * var(--u)), 5vw, calc(96 * var(--u)));
+  /* de ruimte erboven zit in de rij met het kruisje */
+  padding: 0 calc((100% - (100% - 2 * var(--margin)) * var(--fit, 1)) / 2);
+}
+
+/* Eén blok dat meeschaalt (--fit, gezet door project-view.tsx; gewoon 1 als alles past).
+   Op een gsm rechtop en een staande tablet staan beeld en tekst onder elkaar. Past het project of een processtap
+   daar niet op het scherm, dan schaalt het hele blok mee: beeld, letters en witruimte samen, zoals je een ontwerp
+   in zijn geheel verkleint. --u schaalt mee; lettergroottes hieronder krijgen * var(--fit, 1). */
+.intro,
+.process {
+  --u: calc(var(--u-root) * var(--fit, 1));
+}
+
+/* Een liggende video (16:9) mag breder zijn: anders wordt hij lager dan de tekst ernaast */
+.intro[data-wide] {
+  --hero-share: 0.58;
+}
+
+/* Het vak van de grote video. De video van de kaart verhuist hierheen (zie project-view.tsx).
+   Je kunt hem aanklikken om hem groot te bekijken. */
+.hero {
+  align-self: center;   /* is de tekst toch hoger dan het beeld (heel kleine schermen), dan staat het beeld in het midden ernaast */
+  overflow: hidden;
+  aspect-ratio: var(--hero-ratio);
+  border-radius: var(--media-radius);
+  background: var(--surface-muted);
+  cursor: zoom-in;
+}
+
+.hero video,
+.ghostImage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Het beeld dat bij openen en sluiten vliegt: de zichtbare rechthoek met het beeld erin */
+.ghost {
+  position: fixed;
+  z-index: 11;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.ghostImage {
+  width: 100%;
+  height: 100%;
+}
+
+/* De laag waarin de video groot staat. De rest van het project vervaagt eronder. */
+.zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  cursor: zoom-out;
+}
+
+.zoom video {
+  position: fixed;
+  max-width: none;
+  border-radius: var(--media-radius);
+  object-fit: cover;
+  transform-origin: 0 0;
+}
+
+/* Rechterkolom: titel, verhaal en info. De tekst hangt aan het beeld: de kolom is even hoog als het beeld,
+   de titel begint op de bovenrand en de info eindigt op de onderrand. Zo delen tekst en beeld drie lijnen:
+   boven, onder en links. De tekst wordt nooit kleiner gemaakt om te passen: past hij niet, dan wordt het beeld kleiner. */
+.content {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+}
+
+/* margin-top: een hoofdletter begint iets onder de bovenkant van zijn regel. Zoveel schuift de titel omhoog,
+   zodat de bovenkant van de letters zelf gelijk ligt met het beeld. */
+.title {
+  margin-top: -0.16em;
+  font-family: var(--font-display);
+  font-size: calc(clamp(var(--text-4xl), 4.4vw, var(--text-5xl)) * var(--fit, 1));
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+
+.case {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(calc(24 * var(--u)), 4.5svh, calc(48 * var(--u)));
+  max-width: 65ch;   /* op een breed scherm geen eindeloos lange regels */
+  margin-top: clamp(calc(20 * var(--u)), 3.5svh, calc(40 * var(--u)));
+}
+
+/* De eerste zin groot, de rest rustiger in donkergrijs */
+.story {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(calc(12 * var(--u)), 2.2svh, calc(24 * var(--u)));
+  color: var(--text-secondary);
+  font-size: calc(var(--text-lg) * var(--fit, 1));
+  line-height: 1.5;
+}
+
+.lead {
+  color: var(--foreground);
+  font-size: calc(var(--text-xl) * var(--fit, 1));
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* De info: een lijstje onder elkaar, links een klein grijs label en rechts de waarde, op dezelfde lijn.
+   margin-top auto duwt het lijstje naar de onderkant van de kolom, dus naar de onderrand van het beeld.
+   De kleine negatieve marge onderaan zet de letters van de laatste regel op die rand. */
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(calc(12 * var(--u)), 2svh, calc(20 * var(--u)));
+  margin-top: auto;
+  margin-bottom: calc(-4 * var(--u));
+}
+
+.info > div {
+  display: flex;
+  align-items: baseline;
+  gap: calc(16 * var(--u));
+}
+
+.info dt {
+  flex: 0 0 3.5em;   /* alle labels even breed: zo beginnen de waarden mooi onder elkaar */
+  color: var(--text-muted);
+  font-size: calc(var(--text-sm) * var(--fit, 1));
+}
+
+.info dd {
+  font-size: calc(var(--text-base) * var(--fit, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ==========================================================================
+   Proces: onder het project, buiten het eerste scherm
+   Elke stap is een rij zoals het project zelf: een groot beeld en de tekst ernaast, met dezelfde maten.
+   ========================================================================== */
+
+.process {
+  position: relative;   /* de ankers staan ten opzichte van het proces */
+  padding: calc(160 * var(--u)) var(--margin) 0;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: calc(160 * var(--u));
+}
+
+.step {
+  --step-ratio: 16 / 9;
+  --step-size: min((100svh - var(--bar-height) - 2 * var(--nav-top)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
+  display: grid;
+  grid-template-columns: var(--step-size) minmax(0, 1fr);
+  gap: clamp(calc(48 * var(--u)), 5vw, calc(96 * var(--u)));
+}
+
+.step img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--media-radius);
+  background: var(--surface-muted);   /* zolang het beeld nog laadt */
+}
+
+/* De tekst is ingedeeld zoals naast het project: even hoog als het beeld, de titel begint op de bovenrand,
+   het lijstje eindigt op de onderrand. */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(calc(12 * var(--u)), 2.2svh, calc(24 * var(--u)));
+  max-width: 65ch;
+  min-width: 0;
+}
+
+/* De titel van een stap komt binnen met de in-view-title van Arc. margin-top: de bovenkant van de letters
+   ligt gelijk met het beeld, zoals bij de titel van het project. */
+.stepTitle {
+  margin-top: -0.25em;
+  font-size: calc(var(--text-xl) * var(--fit, 1));
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.stepBody {
+  color: var(--text-secondary);
+  font-size: calc(var(--text-lg) * var(--fit, 1));
+  line-height: 1.5;
+}
+
+.text .info {
+  padding-top: clamp(calc(12 * var(--u)), 2.3svh, calc(24 * var(--u)));
+}
+
+/* De uitleg en het lijstje van een stap komen na de titel binnen, zodra de stap in beeld schuift
+   (data-in, gezet door project-view.tsx). Schuift de stap weer uit beeld, dan begint het de volgende keer opnieuw. */
+@media (prefers-reduced-motion: no-preference) {
+  .stepBody,
+  .text .info {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+    transition: opacity var(--duration-fast) var(--ease-exit), transform 0s var(--duration-fast);
+  }
+
+  .text[data-in] .stepBody,
+  .text[data-in] .info {
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--duration-considered) var(--ease-standard) 160ms, transform var(--duration-spring) var(--ease-enter) 160ms;
+  }
+
+  .text[data-in] .info {
+    transition-delay: 240ms;
+  }
+}
+
+/* Gestapeld (op elk scherm): elke stap is een scherm hoog en blijft even staan (sticky, net onder de rij met het
+   kruisje). Scrol je verder, dan schuift de volgende stap er van onder overheen en bedekt hem: daarom heeft elke stap
+   een eigen achtergrond. Alleen de browser zelf doet dit, er draait geen script tijdens het scrollen.
+   Zonder data-stack (minder beweging, of een stap die niet op het scherm past) staan de stappen gewoon onder elkaar. */
+.process[data-stack] {
+  --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
+  padding-top: var(--nav-top);   /* evenveel wit onder het project als onderaan de pagina */
+  /* De pagina eindigt precies bij de laatste stap (--stack-end heft de witruimte onderaan de pagina op).
+     Zo staat de laatste stap op dezelfde plek als de andere en schuift hij niet hoger. */
+  margin-bottom: var(--stack-end, 0px);
+}
+
+.process[data-stack] .stage {
+  gap: 0;
+}
+
+.process[data-stack] .step {
+  /* Het beeld laat altijd --step-space wit boven en onder, ook een hoog (vierkant) beeld: zo schuift
+     een stap nooit tegen de vorige of tegen het project aan. */
+  --step-size: min((var(--stage-height) - 2 * var(--step-space)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
+  position: sticky;
+  top: var(--stage-top);
+  align-content: center;
+  min-height: var(--stage-height);
+  margin-inline: calc(-1 * var(--margin));   /* de achtergrond loopt tot de randen van het scherm */
+  padding-inline: calc(var(--margin) + 100% * (1 - var(--fit, 1)) / 2);   /* met --fit kleiner dan 1 wordt de inhoud smaller, in het midden */
+  background: var(--background);
+}
+
+/* Tijdens de hint (de pagina piept even naar stap 1) zijn de vlakken van de stappen doorzichtig. Anders schuift er
+   onderaan een wit vlak over de bewegende achtergrond terwijl je het project nog ziet. */
+.process[data-clear] .step {
+  background: transparent;
+}
+
+/* Scrollen per scherm. Met gestapelde stappen klikt de pagina vast op het project en op elke stap: je kunt niet
+   halverwege blijven hangen, en één veeg of scroll gaat precies één stap verder.
+   De ankers zijn onzichtbare punten op de plek waar de pagina moet stilstaan. */
+.page[data-snapping] {
+  scroll-snap-type: y mandatory;
+}
+
+.page[data-snapping] .intro {
+  scroll-margin-top: var(--snap-top, 0px);   /* de rij met het kruisje erboven hoort bij het eerste scherm */
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.snap {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Gescrold naar het proces: de rij met het kruisje krijgt een achtergrond, de beelden schuiven eronderdoor */
+.project[data-scrolled] .bar {
+  background: var(--background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project,
+  .page,
+  .audio,
+  .project[data-zoomed][data-has-sound] .audio {
+    transition: none;
+  }
+}
+
+
+/* ==========================================================================
+   Kleinere schermen
+   ========================================================================== */
+
+/* Kleinere computerschermen en tablets: minder witruimte links en rechts, zodat beeld en tekst meer plaats hebben */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .project {
+    --margin: var(--space-16);
+  }
+}
+
+@media (max-width: 768px) {
+  .project {
+    --bar-height: 60px;
+  }
+
+  .bar {
+    padding-top: 8px;
+    background: var(--background);   /* het beeld schuift eronderdoor en het kruisje staat nooit over je video */
+  }
+
+  /* Onder elkaar: beeld, titel, verhaal, info. Het beeld staat over de volle breedte van het blok, in de vorm van
+     de video zelf. Past niet alles op het scherm, dan schaalt het hele blok mee (--fit). */
+  .intro {
+    align-content: start;   /* het beeld begint bij elk project op dezelfde plek, vlak onder de bovenste rij */
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(24px * var(--fit, 1));
+  }
+
+  .title {
+    margin-top: 0;
+    font-size: calc(var(--text-3xl) * var(--fit, 1));
+  }
+
+  .case {
+    gap: calc(28px * var(--fit, 1));
+    margin-top: calc(14px * var(--fit, 1));
+  }
+
+  .info {
+    gap: calc(12px * var(--fit, 1));
+  }
+
+  .story {
+    gap: calc(12px * var(--fit, 1));
+    font-size: calc(var(--text-base) * var(--fit, 1));
+  }
+
+  .lead {
+    font-size: calc(var(--text-lg) * var(--fit, 1));
+    line-height: 1.35;
+  }
+
+  /* Genoeg lucht onder de laatste regel als je tot het einde scrolt */
+  .page {
+    padding-bottom: 40px;
+  }
+
+  /* Proces: per stap het beeld boven en de tekst eronder, zoals het project zelf op een gsm */
+  .process {
+    padding-top: 72px;
+  }
+
+  .stage {
+    gap: 56px;
+  }
+
+  .step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(20px * var(--fit, 1));
+  }
+
+  .text {
+    gap: calc(8px * var(--fit, 1));
+  }
+
+  .stepTitle {
+    margin-top: 0;
+    font-size: calc(var(--text-lg) * var(--fit, 1));
+    line-height: 1.35;
+  }
+
+  .stepBody {
+    font-size: calc(var(--text-base) * var(--fit, 1));
+  }
+
+  .text .info {
+    padding-top: calc(12px * var(--fit, 1));
+  }
+}
+
+/* Lage gsm (rechtop): klein genoeg om een lange titel op één regel te houden, ook op de smalste gsm */
+@media (max-width: 768px) and (max-height: 600px) and (orientation: portrait) {
+  .title {
+    font-size: calc(var(--text-2xl) * var(--fit, 1));
+  }
+}
+
+/* Liggende gsm of laag venster: het beeld links, de tekst rechts, alles compacter */
+@media (max-height: 560px) and (orientation: landscape) {
+  .project {
+    --bar-height: 48px;
+  }
+
+  .bar {
+    padding-top: 2px;
+    background: none;   /* een liggende gsm scrolt het project niet: daar geen strook */
+  }
+
+  .intro {
+    --hero-size: min((100svh - var(--bar-height) - 2 * var(--nav-top)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * 0.45);
+    align-content: center;
+    grid-template-columns: calc(var(--hero-size) * var(--hero-scale)) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .page {
+    padding-bottom: var(--nav-top);
+  }
+
+  .title {
+    margin-top: -0.16em;
+    font-size: var(--text-2xl);
+  }
+
+  .case {
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .info {
+    gap: 4px;
+  }
+
+  .story {
+    gap: 6px;
+    font-size: var(--text-base);
+    line-height: 1.4;
+  }
+
+  .lead {
+    font-size: var(--text-lg);
+    line-height: 1.25;
+  }
+
+  /* Proces: beeld links en tekst rechts, zoals het project zelf hier. De gsm-regel hierboven zet ze onder elkaar,
+     en die geldt ook op een liggende iPhone: iOS houdt links en rechts ruimte vrij, waardoor de pagina smaller is
+     dan 768px. Zonder dit vult het beeld het hele scherm en valt de tekst weg. */
+  .step {
+    --step-share: 0.45;
+    grid-template-columns: var(--step-size) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .text {
+    gap: 6px;
+  }
+
+  .stepTitle {
+    margin-top: -0.2em;
+    font-size: var(--text-lg);
+    line-height: 1.25;
+  }
+
+  .stepBody {
+    font-size: var(--text-base);
+    line-height: 1.4;
+  }
+
+  .text .info {
+    padding-top: 4px;
+  }
+}
+
+/* Liggende gsm met heel weinig hoogte: het jaar staat al op de kaart in de carrousel, dus dat laten we hier weg.
+   Zo blijft het beeld naast de tekst groter. */
+@media (max-height: 400px) and (orientation: landscape) {
+  .info > .year {
+    display: none;
+  }
+}
+
+/* Nog lager: het beeld van een processtap wordt smaller, zodat de tekst naast het beeld op het scherm blijft passen */
+@media (max-height: 320px) and (orientation: landscape) {
+  .step {
+    --step-share: 0.38;
+  }
+
+  .stepBody {
+    font-size: var(--text-sm);
+  }
+}
+
+/* Staande tablet: net als op een gsm het beeld over de volle breedte bovenaan en de tekst eronder */
+@media (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
+  .bar {
+    background: var(--background);
+  }
+
+  .intro {
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(40px * var(--fit, 1));
+  }
+
+  .content {
+    align-self: start;
+  }
+
+  .step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(32px * var(--fit, 1));
+  }
+}

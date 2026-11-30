@@ -1,0 +1,32 @@
+/* De video ligt achter alles en vult het scherm.
+   opacity: hoe zwart de accenten zijn. 1 = zuiver zwart, lager = grijzer.
+   background: het beeld dat je ziet zolang de video zelf nog geen beeld heeft (--backdrop-start in globals.css). */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  background: var(--backdrop-start) center / cover no-repeat;
+  opacity: 0.8;
+  pointer-events: none;
+  transition: opacity var(--duration-considered) var(--ease-standard);
+}
+
+/* Kom je van een pagina met een andere sterkte, dan gaat de video er zacht naartoe in plaats van te verspringen */
+.backdrop[data-soft] {
+  opacity: 0.3;
+}
+
+/* Donker thema: de video is wit met zwarte accenten, dus omgekeerd */
+:global(:root[data-theme="dark"]) .backdrop {
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop {
+    transition: none;
+  }
+}

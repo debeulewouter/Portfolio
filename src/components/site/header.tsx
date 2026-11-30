@@ -1,0 +1,53 @@
+"use client";
+
+import { useEffect } from "react";
+import type { MouseEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { SiteHeader } from "@/components/arc/blocks/site-header/site-header";
+import { navigation, pageOf } from "@/lib/routes";
+import styles from "./header.module.css";
+
+const items = navigation.map((item) => ({ ...item }));
+
+/**
+ * Het menu: de site-header van Arc, met je naam links en de drie pagina's in het midden.
+ * Op een smal scherm vouwt Arc de links zelf weg achter een menuknop.
+ * Op de intro is er geen menu.
+ */
+export function Header() {
+  const router = useRouter();
+  const page = pageOf(usePathname());
+
+  // De andere pagina's alvast ophalen, zodat een klik meteen wisselt
+  useEffect(() => {
+    navigation.forEach((item) => router.prefetch(item.href));
+  }, [router]);
+
+  if (page === "intro") return null;
+
+  // Arc maakt gewone links. Een klik wisselt hier van pagina zonder alles opnieuw te laden: zo loopt de
+  // achtergrond gewoon door. Cmd-klik en dergelijke (nieuw tabblad) volgen de link zoals altijd.
+  const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as HTMLElement).closest("a[href]");
+    const href = link?.getAttribute("href");
+    if (!href || !href.startsWith("/")) return;
+    event.preventDefault();
+    router.push(href);
+  };
+
+  return (
+    <div className={`site-header ${styles.header}`} onClickCapture={onClickCapture}>
+      <SiteHeader
+        variant="centered"
+        label="Main"
+        brand={{ name: "Wouter De Beule", href: "/work", mark: <></> }}
+        items={items}
+        current={page}
+        secondaryAction={null}
+        primaryAction={null}
+        sticky={false}
+      />
+    </div>
+  );
+}

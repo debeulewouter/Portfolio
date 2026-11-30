@@ -5,3 +5,10 @@
 
 # Notities voor Claude, niet voor bezoekers van je site
 CLAUDE.md
+
+# Wat npm en Next zelf aanmaken: pakketten, tussenbestanden en de gebouwde site
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo

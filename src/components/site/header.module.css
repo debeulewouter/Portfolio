@@ -1,0 +1,19 @@
+/* De header van Arc bepaalt zelf hoe hij eruitziet. Hier staat alleen waar hij staat:
+   boven de pagina, en hij komt rustig in beeld. */
+.header {
+  position: relative;
+  z-index: 5;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .header {
+    animation: header-in var(--duration-considered) var(--ease-standard) backwards;
+  }
+}
+
+@keyframes header-in {
+  from {
+    opacity: 0;
+  }
+}
