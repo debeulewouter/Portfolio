@@ -6,6 +6,13 @@
   flex: none;
 }
 
+/* Arc zet zijn header in een kolom van 1200px. Deze site loopt van marge tot marge, dus de naam links
+   staat hier op dezelfde lijn als de inhoud eronder. */
+.header > :global(header) > div {
+  max-width: none;
+  padding-inline: var(--margin);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .header {
     animation: header-in var(--duration-considered) var(--ease-standard) backwards;

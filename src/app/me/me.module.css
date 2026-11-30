@@ -24,6 +24,10 @@
   display: contents;
 }
 
+.picture source {
+  display: none;
+}
+
 /* De foto is nooit hoger dan de plaats die er is.
    Is het scherm laag, dan wordt het kader iets breder dan hoog en valt er wat van de foto weg. */
 .photo {
