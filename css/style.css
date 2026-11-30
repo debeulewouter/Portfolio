@@ -917,21 +917,14 @@ button {
   text-wrap: balance;
 }
 
-/* Gestapeld (op elk scherm, zie "Proces: gestapeld" in js/project.js).
+/* Gestapeld (computer en liggende gsm, zie "Proces: gestapeld" in js/project.js).
    Elke stap is een scherm hoog en blijft even staan (sticky, net onder de rij met het kruisje).
    Scrol je verder, dan schuift de volgende stap er van onder overheen en bedekt hem: daarom heeft elke stap
    een witte achtergrond. Alleen de browser zelf doet dit (sticky), er draait geen script tijdens het scrollen.
-   Zonder .process--stack (minder beweging) staan de stappen gewoon onder elkaar.
-   Op een gsm en een staande tablet: zie het blok "Gestapeld op gsm en staande tablet" verderop. */
+   Zonder .process--stack (gsm rechtop, staande tablet, minder beweging) staan de stappen gewoon onder elkaar. */
 .process--stack {
   --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
-  padding-top: 0;
-}
-
-/* Het project blijft ook staan (zie pinProcess in js/project.js): stap 1 schuift eroverheen zoals de andere stappen */
-.project__intro--stuck {
-  position: sticky;
-  top: var(--intro-top);
+  padding-top: var(--nav-top);   /* evenveel wit onder het project als onderaan de pagina */
 }
 
 .process--stack .process__stage {
@@ -942,13 +935,12 @@ button {
   /* Het beeld laat altijd --step-space wit boven en onder, ook een hoog (vierkant) beeld: zo schuift
      een stap nooit tegen de vorige of tegen het project aan. */
   --step-size: min((var(--stage-height) - 2 * var(--step-space)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
-  /* Het witte vlak is niet hoger dan de stap zelf plus --step-space erboven en eronder. Zo bedekt een stap
-     pas iets als zijn beeld er al aankomt, en zie je het project of de vorige stap tot dan helemaal.
-     Hij blijft staan in het midden van het scherm onder het kruisje (--step-top, gezet door js/project.js). */
   position: sticky;
-  top: var(--step-top, var(--stage-top));
+  top: var(--stage-top);
+  align-content: center;
+  min-height: var(--stage-height);
   margin-inline: calc(-1 * var(--margin));   /* het wit loopt tot de randen van het scherm */
-  padding: var(--step-space) var(--margin);
+  padding-inline: var(--margin);
   background: var(--white);
 }
 
@@ -1854,27 +1846,6 @@ body:has(.page--work) .backdrop {
 @media (max-width: 768px), (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
   .project__bar {
     background: var(--white);
-  }
-}
-
-/* Gestapeld op gsm en staande tablet: beeld boven, tekst eronder, samen in één stap die het scherm vult.
-   Het beeld is zo breed als de pagina, maar nooit hoger dan er plaats is naast de tekst (--text-room, gemeten
-   door js/project.js) en het wit erboven en eronder: zo past ook het vierkante beeld van Pyro op elk scherm. */
-@media (max-width: 768px), (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
-  .process--stack {
-    --step-space: 24px;
-    padding-top: 0;
-  }
-
-  .process--stack .process__step img {
-    width: min(100%, (var(--stage-height) - 2 * var(--step-space) - var(--text-room, 0px)) * (var(--step-ratio)));
-  }
-}
-
-/* Heel kleine liggende gsm, waar de stappen onder elkaar staan: elk beeld blijft binnen de schermhoogte */
-@media (max-height: 560px) and (orientation: landscape) {
-  .project__process:not(.process--stack) .process__step img {
-    width: min(100%, (100svh - 120px) * (var(--step-ratio)));
   }
 }
 
