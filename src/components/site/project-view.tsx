@@ -14,9 +14,8 @@ import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { CSSProperties, Ref } from "react";
 import { flushSync } from "react-dom";
 import { useInView } from "motion/react";
-import { Volume2, VolumeX, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
-import { Slider } from "@/components/arc/slider/slider";
 import { TextReveal } from "@/components/arc/text-reveal/text-reveal";
 import { holdBackdrop } from "@/lib/backdrop";
 import { cardVideoState, playCardVideo } from "@/lib/card-videos";
@@ -58,7 +57,6 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
   const [opened, setOpened] = useState(0); // telt elke keer openen: zo komt de tekst telkens opnieuw binnen
   const [sound, setSoundState] = useState(false);
   const [volume, setVolumeState] = useState(100);
-  const [finePointer, setFinePointer] = useState(false);
 
   const viewRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -89,15 +87,17 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
 
     const phone = window.matchMedia(PHONE);
     const lowLandscape = window.matchMedia(LOW_LANDSCAPE);
-    const pointer = window.matchMedia("(hover: hover) and (pointer: fine)");
     const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const syncPointer = () => setFinePointer(pointer.matches);
-    syncPointer();
-    pointer.addEventListener("change", syncPointer);
 
     // De beweging komt uit de tokens van Arc (foundation.css): dezelfde veer als de rest van de site.
     const token = (name: string) => getComputedStyle(root).getPropertyValue(name).trim();
-    const ms = (name: string, fallback: number) => parseFloat(token(name)) || fallback;
+    // In de live versie is de CSS verkleind en staat 360ms er als .36s: beide schrijfwijzen lezen.
+    const ms = (name: string, fallback: number) => {
+      const value = token(name);
+      const amount = parseFloat(value);
+      if (!Number.isFinite(amount)) return fallback;
+      return value.endsWith("ms") ? amount : amount * 1000;
+    };
     const FLIGHT = ms("--duration-spring", 440); // zo lang vliegt het beeld tussen de kaart en de projectpagina
     const SETTLE = ms("--duration-considered", 360); // terugkrimpen gaat sneller dan groeien
     const STANDARD = token("--ease-standard") || "cubic-bezier(.22,1,.36,1)";
@@ -824,7 +824,6 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       }
       cancelAnimationFrame(fitFrame);
       svhProbe.remove();
-      pointer.removeEventListener("change", syncPointer);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("popstate", onPopState);
       page.removeEventListener("wheel", onWheel);
@@ -839,21 +838,30 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
   }, []);
 
   const project = projects[current]!;
-  const muteButton = (
-    <Button variant="ghost" aria-label={sound ? "Mute video" : "Unmute video"} aria-pressed={sound} onClick={() => engineRef.current?.setSound(!sound)}>
-      {sound ? <Volume2 size={20} strokeWidth={1.75} aria-hidden="true" /> : <VolumeX size={20} strokeWidth={1.75} aria-hidden="true" />}
-    </Button>
-  );
-
   return (
     <div ref={viewRef} className={styles.project} role="dialog" aria-modal="true" aria-label={project.title}>
-      {/* Geluid: in de hoek van de grote video. Verschijnt alleen als de video groot staat en geluid heeft.
-          Met een muis: het schuifje van Arc met de knop ernaast. Op een gsm regel je het volume met de knoppen
-          van je toestel, dus daar alleen de knop. */}
-      <div className={styles.audio} data-compact={!finePointer || undefined}>
-        {finePointer
-          ? <Slider className={styles.volume} label="Volume" value={volume} onValueChange={(level) => engineRef.current?.setVolume(level)} format={(level) => `${level}%`} end={muteButton} />
-          : muteButton}
+      {/* Geluid: in de hoek rechtsonder van de grote video, een wit icoon in dezelfde stijl als het kruisje.
+          Verschijnt alleen als de video groot staat en geluid heeft. Met een muis groeit links van het icoon een
+          dun schuifje voor het volume; op een gsm regel je het volume met de knoppen van je toestel. */}
+      <div className={styles.audio}>
+        <input
+          className={styles.volume}
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={volume / 100}
+          aria-label="Volume"
+          style={{ "--volume": volume / 100 } as CSSProperties}
+          onChange={(event) => engineRef.current?.setVolume(Number(event.target.value) * 100)}
+        />
+        <button type="button" className={styles.sound} aria-label="Sound" aria-pressed={sound} onClick={() => engineRef.current?.setSound(!sound)}>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 7.75h2.75L10 4.25v11.5l-4.25-3.5H3z" />
+            {/* Eén icoon tegelijk: golfjes (geluid aan) of een kruisje naast de luidspreker (geluid uit) */}
+            {sound ? <path d="M12.75 7.5a3.5 3.5 0 0 1 0 5M15 5.25a6.75 6.75 0 0 1 0 9.5" /> : <path d="M13.25 8l4 4M17.25 8l-4 4" />}
+          </svg>
+        </button>
       </div>
 
       <div ref={pageRef} className={styles.page}>

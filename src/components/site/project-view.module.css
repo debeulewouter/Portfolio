@@ -66,46 +66,128 @@
   margin-right: calc(-1 * var(--space-4) - 3 * var(--u));
 }
 
-/* Geluid: een klein zwevend paneel in de hoek rechtsonder van de grote video, met het volumeschuifje van Arc
-   en de knop om het geluid aan of uit te zetten. Alleen zichtbaar als de video groot staat én geluid heeft.
-   project-view.tsx zet in --zoom-right en --zoom-bottom waar die hoek ligt. */
+/* Geluid: in de hoek rechtsonder van de grote video, een wit icoon in dezelfde stijl als het kruisje,
+   met links ervan het schuifje voor het volume (.volume, verderop).
+   Een zachte schaduw onder de lijnen houdt alles zichtbaar op een licht beeld.
+   Alleen zichtbaar als de video groot staat én geluid heeft (zie project-view.tsx), en boven de laag met de
+   grote video, anders kun je er niet op klikken. project-view.tsx zet in --zoom-right en --zoom-bottom
+   waar die hoek ligt; --sound-gap is de afstand tot de rand van de video. */
 .audio {
+  --sound-gap: calc(16 * var(--u));
   position: fixed;
-  right: calc(var(--zoom-right, 0px) + var(--space-4));
-  bottom: calc(var(--zoom-bottom, 0px) + var(--space-4));
+  right: calc(var(--zoom-right, 0px) + var(--sound-gap));
+  bottom: calc(var(--zoom-bottom, 0px) + var(--sound-gap));
   z-index: 3;
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-floating);
+  color: var(--neutral-0);
+  filter: drop-shadow(0 1px 3px oklch(15% 0 0 / 0.55));
   opacity: 0;
-  transform: translateY(var(--space-2));
+  translate: 0 calc(8 * var(--u));
   visibility: hidden;   /* zie je hem niet, dan kom je er met de Tab toets ook niet op */
-  /* Weggaan: meteen, zodra de video begint te krimpen. Anders blijft het paneel los op het scherm hangen. */
-  transition: opacity var(--duration-instant) var(--ease-exit), visibility var(--duration-instant), transform 0s var(--duration-instant);
+  pointer-events: none;
+  /* Weggaan: meteen, zodra de video begint te krimpen. Anders blijft het icoon los op het scherm hangen. */
+  transition: opacity 0.12s ease, visibility 0.12s, translate 0s 0.12s;
 }
 
-/* Zonder schuifje (gsm, tablet): alleen de knop, dus rondom dezelfde ruimte */
-.audio[data-compact] {
-  padding: var(--space-2);
-}
-
-/* Binnenkomen: pas als de video groot staat, dan vaagt het paneel in en schuift het een klein stukje omhoog */
+/* Binnenkomen: pas als de video groot staat, dan vaagt het icoon in en schuift het een klein stukje omhoog naar zijn plek */
 .project[data-zoomed][data-has-sound] .audio {
   opacity: 1;
-  transform: none;
+  translate: 0 0;
   visibility: visible;
-  transition:
-    opacity var(--duration-standard) var(--ease-standard) var(--duration-considered),
-    visibility 0s var(--duration-considered),
-    transform var(--duration-spring) var(--ease-spring) var(--duration-considered);
+  pointer-events: auto;
+  transition: opacity 0.4s ease 0.5s, visibility 0s 0.5s, translate 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.5s;
 }
 
+/* Alleen het icoon, zonder bolletje eromheen. De knop zelf is een onzichtbaar vlak van 48px rond het icoon,
+   zodat je er makkelijk op klikt of tikt. */
+.sound {
+  display: grid;
+  place-items: center;
+  width: calc(48 * var(--u));
+  height: calc(48 * var(--u));
+  border: 0;
+  border-radius: var(--radius-control);
+  padding: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sound svg {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+}
+
+/* Het schuifje voor het volume: een dunne witte lijn met een bolletje, links van het icoon.
+   Zonder muis (gsm, tablet) bestaat het niet: daar regel je het volume met de knoppen van je toestel. */
 .volume {
-  width: calc(200 * var(--u));
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* --volume (0 tot 1) zet project-view.tsx: tot daar is de lijn helemaal wit, de rest is half doorzichtig.
+     Het schuifje is even hoog als het icoon, zo ga je met je muis van het ene naar het andere
+     zonder dat het weer dichtklapt. Dicht: onzichtbaar en een stukje naar rechts, achter het icoon. */
+  .volume {
+    --thumb: calc(12 * var(--u));
+    --fill: calc(var(--thumb) / 2 + var(--volume, 1) * (100% - var(--thumb)));
+    display: block;
+    position: absolute;
+    right: 100%;
+    top: calc(50% - 24 * var(--u));
+    width: calc(104 * var(--u));
+    height: calc(48 * var(--u));
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    background: linear-gradient(to right, var(--neutral-0) var(--fill), oklch(100% 0 0 / 0.4) var(--fill)) center / 100% calc(2 * var(--u)) no-repeat;
+    cursor: pointer;
+    opacity: 0;
+    translate: calc(20 * var(--u)) 0;
+    clip-path: inset(0 0 0 100%);   /* de lijn groeit van rechts naar links uit het icoon */
+    pointer-events: none;
+    /* Dichtgaan: even wachten (0.25s), zodat het niet dichtklapt als je muis er net naast schiet */
+    transition: opacity 0.3s ease 0.25s, translate 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.25s, clip-path 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.25s;
+  }
+
+  /* Open: muis op het icoon of het schuifje, tijdens het slepen, of als je er met de Tab toets op staat */
+  .audio:hover .volume,
+  .volume:active,
+  .audio:has(:focus-visible) .volume {
+    opacity: 1;
+    translate: 0 0;
+    clip-path: inset(0);
+    pointer-events: auto;
+    transition: opacity 0.3s ease, translate 0.5s cubic-bezier(0.22, 1, 0.36, 1), clip-path 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* De lijn tekenen we zelf (background hierboven), dus de baan van de browser is leeg */
+  .volume::-webkit-slider-runnable-track {
+    height: 100%;
+    background: none;
+  }
+
+  .volume::-moz-range-track {
+    background: none;
+  }
+
+  /* Het bolletje. Bij WebKit staat het bovenaan in de baan, dus schuiven we het zelf naar het midden. */
+  .volume::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc(18 * var(--u));   /* (48 - 12) / 2 */
+    border: 0;
+    border-radius: 50%;
+    background: var(--neutral-0);
+  }
+
+  .volume::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0;
+    border-radius: 50%;
+    background: var(--neutral-0);
+  }
 }
 
 /* Twee kolommen: links het beeld, rechts de titel en de info.
@@ -426,7 +508,8 @@
   .project,
   .page,
   .audio,
-  .project[data-zoomed][data-has-sound] .audio {
+  .project[data-zoomed][data-has-sound] .audio,
+  .project .audio .volume {   /* zo lang geschreven om te winnen van de :hover regel van het schuifje */
     transition: none;
   }
 }
@@ -451,6 +534,20 @@
   .bar {
     padding: calc(var(--nav-top) - 12px) var(--margin) 8px;
     background: var(--background);   /* het beeld schuift eronderdoor en het kruisje staat nooit over je video */
+  }
+
+  .audio {
+    --sound-gap: 12px;
+  }
+
+  .sound {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sound svg {
+    width: 22px;
+    height: 22px;
   }
 
   /* Onder elkaar: beeld, titel, verhaal, info. Het beeld staat over de volle breedte van het blok, in de vorm van
@@ -540,6 +637,20 @@
   .bar {
     padding: calc(var(--nav-top) - 10px) var(--margin) 0;
     background: none;   /* een liggende gsm scrolt het project niet: daar geen strook */
+  }
+
+  .audio {
+    --sound-gap: 12px;
+  }
+
+  .sound {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sound svg {
+    width: 20px;
+    height: 20px;
   }
 
   .intro {
