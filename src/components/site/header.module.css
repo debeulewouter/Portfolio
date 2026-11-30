@@ -26,6 +26,31 @@
   visibility: hidden;
 }
 
+/* Ook op een smal scherm blijft het menu van Arc staan, met de drie links zichtbaar zoals op desktop.
+   Arc vouwt ze onder 760px weg achter een menuknop: hier blijft de rij een raster met de links in het midden,
+   en het vak met de menuknop (het laatste in de rij) valt weg. */
+.header > :global(header[data-variant="centered"]) > div > div:first-child {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.header > :global(header) > div > div:first-child > :global(nav) {
+  display: block;
+}
+
+.header > :global(header) > div > div:first-child > div:last-child {
+  display: none;
+}
+
+/* Met je vinger: de links zijn 32px hoog, het vlak waar je op tikt is 44px. Je ziet er niets van. */
+@media (pointer: coarse) {
+  .header > :global(header) :global(nav) a::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+}
+
 @media (max-width: 768px) {
   .header {
     --shift: 11px;

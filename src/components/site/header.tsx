@@ -12,7 +12,7 @@ const items = navigation.map((item) => ({ ...item }));
 /**
  * Het menu: de site-header van Arc, met de drie pagina's in het midden. De naam links toont deze site niet
  * (zie header.module.css).
- * Op een smal scherm vouwt Arc de links zelf weg achter een menuknop.
+ * Ook op een gsm blijven de drie links zichtbaar: de menuknop van Arc gebruikt deze site niet.
  * Op de intro is er geen menu.
  */
 export function Header() {
