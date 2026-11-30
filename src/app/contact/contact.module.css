@@ -1,0 +1,123 @@
+/* Contact: kop in het midden, info als footer onderaan. De pagina vult het hele scherm. */
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--content-top) var(--margin) var(--nav-top);
+}
+
+.contact {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--content-top);
+  width: 100%;
+}
+
+/* margin-block: auto verdeelt de vrije ruimte gelijk boven en onder de kop.
+   Zo staat hij precies in het midden tussen het menu en de footer. */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: min(var(--space-10), 4svh);
+  margin-block: auto;
+  text-align: center;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(var(--text-3xl), 7.5vw, min(var(--text-5xl), 15svh));
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+
+.mailRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* De lijn net onder de staartjes van j en g, en zonder onderbrekingen.
+   Anders blijft er tussen @ en g een los stukje lijn over dat op een punt lijkt. */
+.mail {
+  min-width: 0;
+  font-size: clamp(var(--text-base), 4.4vw, var(--text-2xl));
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-decoration-skip-ink: none;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+}
+
+/* Alleen met een muis: op een touchscherm blijft :hover hangen na een tik */
+@media (hover: hover) and (pointer: fine) {
+  .mail:hover {
+    text-decoration-color: var(--foreground);
+  }
+
+  .socials a:hover {
+    color: var(--foreground);
+    text-decoration-color: var(--foreground);
+  }
+}
+
+/* Footer: socials op één regel, daaronder locatie en beschikbaarheid in het grijs */
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.socials {
+  display: flex;
+  gap: var(--space-8);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.socials a {
+  display: inline-flex;
+  min-height: var(--control-height-lg);   /* groot genoeg om met je vinger te raken */
+  align-items: center;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+}
+
+.meta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .head {
+    gap: var(--space-2);
+  }
+
+  .title {
+    font-size: min(var(--text-3xl), 12svh);
+  }
+
+  .socials {
+    margin-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mail,
+  .socials a {
+    transition: none;
+  }
+}

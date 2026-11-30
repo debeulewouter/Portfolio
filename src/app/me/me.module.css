@@ -1,0 +1,184 @@
+/* Me: foto links, tekst rechts. De pagina past op het scherm zonder scrollen:
+   ze is precies zo hoog als wat overblijft onder het menu, en de foto krijgt de plaats die er is. */
+.page {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--content-top) var(--margin) var(--margin);
+}
+
+.me {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  gap: calc(96 * var(--u));
+  min-height: 0;
+}
+
+/* <picture> is alleen een doosje rond de foto om uit twee bestanden te kiezen.
+   Voor de opmaak bestaat het niet: de foto zelf blijft het stuk dat de plaats inneemt. */
+.picture {
+  display: contents;
+}
+
+.picture source {
+  display: none;
+}
+
+/* De foto is nooit hoger dan de plaats die er is.
+   Is het scherm laag, dan wordt het kader iets breder dan hoog en valt er wat van de foto weg. */
+.photo {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 816 / 787;
+  border-radius: var(--media-radius);
+  corner-shape: var(--media-corner);
+  object-fit: cover;             /* vult het kader, wat te veel is valt aan de randen weg */
+  object-position: 50% 10%;      /* snijden we bij, dan vooral onderaan: je hoofd blijft altijd in beeld */
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(var(--text-4xl), 4.4vw, var(--text-5xl));
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+
+/* Rustiger dan de kop: de kop is zwart, de lopende tekst donkergrijs */
+.intro {
+  max-width: 65ch;
+  color: var(--text-secondary);
+  font-size: var(--text-xl);
+  line-height: 1.5;
+}
+
+/* Kleinere computerschermen en tablets: minder ruimte tussen foto en tekst, en iets kleinere tekst,
+   zodat de tekst niet hoger wordt dan de foto */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .me {
+    gap: var(--space-16);
+  }
+
+  .intro {
+    font-size: var(--text-lg);
+  }
+}
+
+/* Gsm: foto boven, tekst eronder. De tekst krijgt altijd zijn plaats,
+   de foto krimpt in de hoogte tot alles op het scherm past. */
+@media (max-width: 768px) {
+  .me {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;   /* op een hoge gsm: foto en tekst samen in het midden */
+    gap: var(--space-10);
+  }
+
+  .photo {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 354 / 400;
+  }
+
+  .text {
+    flex-shrink: 0;
+    gap: var(--space-6);
+  }
+
+  .title {
+    font-size: var(--text-3xl);
+  }
+
+  .intro {
+    font-size: var(--text-lg);
+  }
+}
+
+/* Lage gsm (rechtop): iets kleinere tekst, zodat de foto genoeg plaats houdt */
+@media (max-width: 768px) and (max-height: 600px) and (orientation: portrait) {
+  .me {
+    gap: var(--space-6);
+  }
+
+  .text {
+    gap: var(--space-3);
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+  }
+
+  .intro {
+    font-size: var(--text-base);
+  }
+}
+
+/* Liggende gsm of laag venster: foto links, tekst rechts, alles compacter */
+@media (max-height: 560px) and (orientation: landscape) {
+  .page {
+    padding-bottom: var(--nav-top);
+  }
+
+  .me {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-10);
+  }
+
+  .photo {
+    flex: initial;
+    max-height: 100%;
+    aspect-ratio: 1 / 1;
+  }
+
+  .text {
+    gap: var(--space-3);
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+  }
+
+  .intro {
+    font-size: var(--text-base);
+    line-height: 1.45;
+  }
+}
+
+/* Staande tablet: naast elkaar worden de kolommen te smal, dus foto boven en tekst eronder, samen in het midden */
+@media (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
+  .me {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-16);
+  }
+
+  .photo {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .text {
+    flex-shrink: 0;
+  }
+}
+
+/* De pagina is precies zo hoog als het scherm: zo krijgt de foto de plaats die overblijft onder het menu */
+:global(body):has(.page) {
+  height: 100svh;
+}

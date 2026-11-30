@@ -1,0 +1,79 @@
+/* De header van Arc bepaalt zelf hoe hij eruitziet. Hier staat alleen waar hij staat:
+   boven de pagina, en hij komt rustig in beeld. */
+.header {
+  position: relative;
+  z-index: 5;
+  flex: none;
+}
+
+/* Het menu staat op de hoogte van het oorspronkelijke menu, en dus ook van het kruisje in een project:
+   --shift duwt de header van Arc (64px hoog) zo ver omlaag. De negatieve marge geeft die ruimte terug,
+   zodat de inhoud eronder op zijn oorspronkelijke plek blijft. */
+.header {
+  --shift: calc(var(--nav-top) + 14 * var(--u) - 32px);
+  padding-top: var(--shift);
+  margin-bottom: calc(-18 * var(--u));
+}
+
+/* Arc zet zijn header in een kolom van 1200px. Deze site loopt van marge tot marge. */
+.header > :global(header) > div {
+  max-width: none;
+  padding-inline: var(--margin);
+}
+
+/* Geen naam linksboven: het vak van Arc blijft (het houdt de links in het midden), de inhoud is weg */
+.header > :global(header) > div > div:first-child > div:first-child {
+  visibility: hidden;
+}
+
+/* Ook op een smal scherm blijft het menu van Arc staan, met de drie links zichtbaar zoals op desktop.
+   Arc vouwt ze onder 760px weg achter een menuknop: hier blijft de rij een raster met de links in het midden,
+   en het vak met de menuknop (het laatste in de rij) valt weg. */
+.header > :global(header[data-variant="centered"]) > div > div:first-child {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.header > :global(header) > div > div:first-child > :global(nav) {
+  display: block;
+}
+
+.header > :global(header) > div > div:first-child > div:last-child {
+  display: none;
+}
+
+/* Met je vinger: de links zijn 32px hoog, het vlak waar je op tikt is 44px. Je ziet er niets van. */
+@media (pointer: coarse) {
+  .header > :global(header) :global(nav) a::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .header {
+    --shift: 11px;
+    margin-bottom: -21px;
+  }
+}
+
+/* Liggende gsm: het menu staat bovenaan en houdt wat lucht boven de inhoud eronder */
+@media (max-height: 560px) and (orientation: landscape) {
+  .header {
+    --shift: 0px;
+    margin-bottom: -7px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .header {
+    animation: header-in var(--duration-considered) var(--ease-standard) backwards;
+  }
+}
+
+@keyframes header-in {
+  from {
+    opacity: 0;
+  }
+}

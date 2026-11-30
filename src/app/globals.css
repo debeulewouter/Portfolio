@@ -1,0 +1,177 @@
+/* Basis voor de hele site. Kleuren, lettergroottes, afstanden en bewegingen komen uit Arc
+   (src/components/arc/foundation.css, ingeladen in layout.tsx): gebruik hier en in de pagina's alleen die tokens. */
+
+/* Op een scherm groter dan 1920x1080 groeit alles evenredig mee, tot anderhalve keer: Arc rekent in rem,
+   dus één regel is genoeg. Daaronder is 1rem gewoon de lettergrootte van de browser (16px). */
+html {
+  font-size: clamp(100%, min(100vw / 120, 100svh / 67.5), 150%);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:root {
+  /* De maateenheid van de opmaak: 1/16 rem, dus 1px op een gewoon scherm. Schrijf maten als calc(24 * var(--u)). */
+  --u-root: calc(1rem / 16);
+  --u: var(--u-root);
+
+  --margin: calc(120 * var(--u));                   /* marge links en rechts */
+  --nav-top: calc(64 * var(--u));                   /* de hoogte van de rij bovenaan */
+  --content-top: min(calc(80 * var(--u)), 8svh);    /* afstand tussen het menu en de inhoud, kleiner op een laag scherm */
+  /* De afgeronde hoeken van elk beeld en elke video. Browsers die het kennen tekenen een vloeiende hoek
+     (zoals op een iPhone app icoon) in plaats van een stuk cirkel: die heeft een grotere straal nodig om even rond te ogen. */
+  --media-radius: calc(14 * var(--u-root));
+  --media-corner: round;
+}
+
+@supports (corner-shape: squircle) {
+  :root {
+    --media-radius: calc(24 * var(--u-root));
+    --media-corner: squircle;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;   /* svh: de hoogte die je echt ziet, ook met de balken van je gsm browser */
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+p,
+dd {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+/* Tekst die je selecteert: in de kleuren van de site, in plaats van het blauw van de browser */
+::selection {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+/* Tekst die je niet ziet, maar die Google en schermlezers wel lezen (bv. de titel van Work) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Een geopend project is doorzichtig, zodat je ook daar de achtergrond ziet.
+   Het menu en de carrousel eronder vervagen dan zelf, anders zie je ze erdoorheen. */
+.site-header,
+main {
+  transition: opacity var(--duration-standard) var(--ease-standard);
+}
+
+body[data-project-open] .site-header,
+body[data-project-open] main {
+  opacity: 0;
+}
+
+/* Voorkomt dat de Work pagina eronder scrolt terwijl een project open is */
+body[data-project-open] {
+  overflow: hidden;
+}
+
+/* De stukken van een pagina komen één voor één in beeld: één rustige opbouw per pagina.
+   --piece is de plaats in de rij. Na afloop blijft er niets van de animatie over. */
+@media (prefers-reduced-motion: no-preference) {
+  .piece {
+    animation:
+      piece-rise var(--duration-spring) var(--ease-enter) backwards,
+      piece-fade var(--duration-considered) var(--ease-standard) backwards;
+    animation-delay: calc(var(--piece-wait, 80ms) + var(--piece, 0) * 80ms);
+  }
+}
+
+@keyframes piece-rise {
+  from {
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes piece-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --margin: var(--space-6);
+    --nav-top: 32px;
+    --content-top: min(48px, 6svh);   /* op een lage gsm minder witruimte */
+    --media-radius: 12px;
+  }
+
+  @supports (corner-shape: squircle) {
+    :root {
+      --media-radius: 20px;
+    }
+  }
+}
+
+/* Lage schermen: een gsm die je liggend houdt, of een laag browservenster */
+@media (max-height: 560px) and (orientation: landscape) {
+  :root {
+    --margin: 32px;
+    --nav-top: 20px;
+    --content-top: 16px;
+  }
+}
+
+/* Het eerste beeld van de achtergrondvideo, als tekst in dit bestand (3 KB) in plaats van als apart bestand:
+   zo staat het er meteen bij de eerste tekenbeurt, zonder dat de browser er nog iets voor moet ophalen.
+   Nieuwe achtergrondvideo? Dan moet deze lange regel opnieuw gemaakt worden uit het eerste beeld. */
+:root {
+  --backdrop-start: url("data:image/jpeg;base64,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");
+}
