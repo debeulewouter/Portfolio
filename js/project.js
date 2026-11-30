@@ -359,12 +359,14 @@ function openProject(i, addHistory = true) {
   flyHero(from, viewHero.getBoundingClientRect(), cardImage, video, viewHero);
   // Teller, titel, verhaal en info komen stuk per stuk binnen, zoals op Me en Contact (piece-in in style.css)
   view.classList.add('is-entering');
+  scheduleNudge();
 }
 
 // wentBack: je ging terug met de terugknop van de browser, of veegde terug op je gsm.
 // Dan is het project meteen weg, zonder animatie: bij het vegen toont de browser zelf al de vorige
 // pagina, en een tweede animatie erachteraan ziet eruit als een hapering.
 function closeProject(wentBack = false) {
+  stopNudge(true);
   if (landHero) landHero();
   // Staat de video nog groot, of krimpt hij nog terug? Dan staat hij meteen weer in het project.
   if (isZoomed()) zoomOut();
@@ -749,7 +751,70 @@ function pinProcess() {
 // zo schuiven de beelden eronderdoor en staat het kruisje nooit over een beeld.
 viewPage.addEventListener('scroll', () => {
   view.classList.toggle('is-scrolled', viewPage.scrollTop > 0);
+  if (viewPage.scrollTop > 0) stopNudge();
 }, { passive: true });
+
+
+// ---------- Hint: de pagina schuift even ----------
+
+// Je ziet eerst alleen het project, en niets verraadt dat eronder het proces staat. Daarom schuift de inhoud
+// kort na het openen vanzelf een stuk omhoog, tot je het begin van stap 1 ziet, en veert dan terug.
+// Scrol je niet, dan gebeurt het na een paar seconden nog één keer. Zodra je zelf scrolt of het scherm aanraakt
+// stopt het. De hint komt bij elk project dat je opent.
+// Het is geen echt scrollen maar een verschuiving (transform): zo botst het niet met het vastklikken per scherm.
+let nudgeTimers = [];
+let nudgeMoves = [];
+
+// instant: meteen terug op zijn plek (bij het sluiten). Anders glijdt de inhoud kort terug, zodat het niet verspringt.
+function stopNudge(instant = false) {
+  nudgeTimers.forEach(clearTimeout);
+  nudgeTimers = [];
+  let back = null;
+  nudgeMoves.forEach((move) => {
+    const part = move.effect.target;
+    const now = getComputedStyle(part).transform;
+    move.onfinish = null;
+    move.cancel();
+    if (!instant && now !== 'none') back = part.animate([{ transform: now }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  });
+  nudgeMoves = [];
+  // De witte strook achter het kruisje (zie nudge) mag weg zodra de inhoud weer op zijn plek staat
+  if (back) back.onfinish = () => { viewBar.style.background = ''; };
+  else viewBar.style.background = '';
+}
+
+function nudge() {
+  nudgeMoves = [];
+  if (!view.classList.contains('is-open') || isZoomed() || viewPage.scrollTop > 0 || viewProcess.hidden) return;
+  const image = viewStage.querySelector('.process__step img');
+  if (!image) return;
+  const seen = visibleHeight();
+  const bottom = viewPage.getBoundingClientRect().top + seen;
+  // Zo ver dat de bovenkant van het beeld van stap 1 goed in beeld komt, maar nooit meer dan een halve schermhoogte
+  const distance = Math.max(72, Math.min(seen * 0.45, image.getBoundingClientRect().top - bottom + seen * 0.1));
+  const frames = [
+    { transform: 'translateY(0)', easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+    { transform: `translateY(${-distance}px)`, offset: 0.4 },
+    { transform: `translateY(${-distance}px)`, offset: 0.58, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+    { transform: 'translateY(0)' },
+  ];
+  // De inhoud verschuift, niet de vakken waar de pagina op vastklikt (het project en de ankers van het proces)
+  nudgeMoves = [viewHero, viewContent, viewStage].map((part) => part.animate(frames, { duration: 1700 }));
+  // Zoals bij echt scrollen: de rij met het kruisje is een witte strook, de inhoud schuift eronderdoor
+  viewBar.style.background = 'var(--white)';
+  nudgeMoves[0].onfinish = () => { viewBar.style.background = ''; };
+}
+
+function scheduleNudge() {
+  stopNudge(true);
+  if (lessMotion) return;
+  // Eerst komt de tekst van het project rustig binnen (piece-in in de CSS, klaar na ongeveer 2,4 s): pas daarna de hint
+  nudgeTimers = [setTimeout(nudge, 3000), setTimeout(nudge, 8500)];
+}
+
+// Raak je het scherm aan (of scrol je met een wiel), dan neem jij het over
+viewPage.addEventListener('touchstart', () => stopNudge(), { passive: true });
+viewPage.addEventListener('wheel', () => stopNudge(), { passive: true });
 
 viewHero.addEventListener('click', zoomIn);
 // Met het toetsenbord: Enter of spatie op de video
