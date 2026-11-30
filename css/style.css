@@ -21,7 +21,8 @@
   /* De maateenheid van de site. Tot en met een scherm van 1920x1080 is dit gewoon 1px.
      Op een groter scherm groeit hij evenredig mee: op 4K is hij 2px en is alles precies twee keer zo groot.
      Schrijf maten daarom als calc(24 * var(--u)) in plaats van 24px (mobile en lage schermen mogen px gebruiken). */
-  --u: max(1px, min(100vw / 1920, 100svh / 1080));
+  --u-root: max(1px, min(100vw / 1920, 100svh / 1080));
+  --u: var(--u-root);
 
   --margin: calc(120 * var(--u));      /* marge links en rechts */
   --nav-top: calc(64 * var(--u));      /* afstand van de nav tot de bovenkant */
@@ -712,6 +713,21 @@ button {
   padding: 0 var(--margin);   /* de ruimte erboven zit in de rij met het kruisje (.project__bar) */
 }
 
+/* Eén blok dat meeschaalt (--fit, gezet door js/project.js; gewoon 1 als alles past).
+   Op een gsm rechtop en een staande tablet staan beeld en tekst onder elkaar. Past het project of een processtap
+   daar niet op het scherm, dan schaalt het hele blok mee: beeld, letters en witruimte samen, zoals je een ontwerp
+   in zijn geheel verkleint. Zo is alles altijd zo groot als het scherm toelaat en houden beeld en tekst dezelfde
+   randen. Het blok staat in het midden: de marge links en rechts groeit evenveel.
+   --u schaalt mee, dus alle maten in calc(.. * var(--u)) volgen vanzelf; maten in px hieronder krijgen * var(--fit, 1). */
+.project__intro,
+.project__process {
+  --u: calc(var(--u-root) * var(--fit, 1));
+}
+
+.project__intro {
+  padding-inline: calc((100% - (100% - 2 * var(--margin)) * var(--fit, 1)) / 2);
+}
+
 /* Een liggende video (16:9) mag breder zijn: anders wordt hij lager dan de tekst ernaast */
 .project__intro--wide {
   --hero-share: 0.58;
@@ -941,7 +957,7 @@ button {
   align-content: center;
   min-height: var(--stage-height);
   margin-inline: calc(-1 * var(--margin));   /* het wit loopt tot de randen van het scherm */
-  padding-inline: var(--margin);
+  padding-inline: calc(var(--margin) + 100% * (1 - var(--fit, 1)) / 2);   /* met --fit kleiner dan 1 wordt de inhoud smaller, in het midden */
   background: var(--white);
 }
 
@@ -1387,14 +1403,13 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     --sound-gap: 12px;
   }
 
-  /* Op mobile onder elkaar: beeld, titel, verhaal, info. Het beeld staat altijd over de volle breedte,
-     in de vorm van de video zelf (een foto is 4:5), en wordt nooit kleiner gemaakt.
-     Past niet alles op het scherm, dan scrolt de pagina: dat is rustiger dan een verkleind beeld
-     met een leeg vlak ernaast. */
+  /* Op mobile onder elkaar: beeld, titel, verhaal, info. Het beeld staat over de volle breedte van het blok,
+     in de vorm van de video zelf (een foto is 4:5). Past niet alles op het scherm, dan schaalt het hele blok
+     mee (--fit, zie "Eén blok dat meeschaalt" hierboven): daarom staan de maten hier als px * var(--fit, 1). */
   .project__intro {
     align-content: start;   /* het beeld begint bij elk project op dezelfde plek, vlak onder de bovenste rij */
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: calc(24px * var(--fit, 1));
   }
 
   .project__hero {
@@ -1407,34 +1422,34 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
   }
 
   .project__title {
-    font-size: 36px;   /* even groot als de titel op Me */
+    font-size: calc(36px * var(--fit, 1));   /* even groot als de titel op Me */
   }
 
   .project__case {
-    gap: 28px;
-    margin-top: 14px;
+    gap: calc(28px * var(--fit, 1));
+    margin-top: calc(14px * var(--fit, 1));
   }
 
   /* Info: hetzelfde lijstje als op de computer, iets compacter */
   .case__info {
-    gap: 12px;
+    gap: calc(12px * var(--fit, 1));
   }
 
   .case__info dt {
-    font-size: 14px;
+    font-size: calc(14px * var(--fit, 1));
   }
 
   .case__info dd {
-    font-size: 16px;
+    font-size: calc(16px * var(--fit, 1));
   }
 
   .case__story {
-    gap: 12px;
-    font-size: 16px;
+    gap: calc(12px * var(--fit, 1));
+    font-size: calc(16px * var(--fit, 1));
   }
 
   .case__story p:first-child {
-    font-size: 18px;   /* even groot als de tekst op Me */
+    font-size: calc(18px * var(--fit, 1));   /* even groot als de tekst op Me */
     line-height: 1.35;
   }
 
@@ -1459,21 +1474,21 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
 
   .process__step {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: calc(20px * var(--fit, 1));
   }
 
   .process__text {
-    gap: 20px;
+    gap: calc(20px * var(--fit, 1));
   }
 
   .process__story {
-    gap: 8px;
-    font-size: 16px;
+    gap: calc(8px * var(--fit, 1));
+    font-size: calc(16px * var(--fit, 1));
   }
 
   .process__heading {
     margin-top: 0;
-    font-size: 18px;
+    font-size: calc(18px * var(--fit, 1));
     line-height: 1.35;
   }
 
@@ -1803,7 +1818,7 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
   .project__intro {
     align-content: start;
     grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
+    gap: calc(40px * var(--fit, 1));
   }
 
   .project__hero {
@@ -1820,7 +1835,7 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
 
   .process__step {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+    gap: calc(32px * var(--fit, 1));
   }
 
   .me {

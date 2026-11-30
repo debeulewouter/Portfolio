@@ -34,6 +34,8 @@ const phone = window.matchMedia('(max-width: 768px) and (not ((max-height: 560px
 const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';   // zacht vertrekken, zacht landen (dezelfde curve als piece-in)
 const FLIGHT = 700;   // zo lang vliegt het beeld tussen de kaart en de projectpagina, in milliseconden
+const STEP_BREATH = 16;   // op een gsm: minstens zoveel wit onder het project en rond een processtap, in pixels
+const MIN_FIT = 0.75;     // kleiner dan dit schaalt een blok nooit mee: daaronder worden de letters te klein
 
 let currentProject = 0;   // welk project open staat
 let landHero = null;      // zet een vliegend beeld op zijn plek (zie flyHero)
@@ -210,13 +212,38 @@ function textFits() {
   return pageFits() && viewContent.offsetHeight <= viewHero.offsetHeight + 1;
 }
 
+// Hoe hoog beeld en tekst van het project samen zijn (gsm rechtop en staande tablet: onder elkaar)
+function introHeight() {
+  return viewContent.offsetTop + viewContent.offsetHeight - viewHero.offsetTop;
+}
+
+// Laat een blok als geheel meeschalen (--fit in de CSS: beeld, letters en witruimte samen) tot fits() klopt.
+// Alles schaalt evenredig, dus de eerste gok (wanted) klopt bijna altijd; door afronding van letters kan het
+// een fractie schelen, dan gaat het in kleine stapjes verder omlaag. Kleiner dan MIN_FIT wordt een blok nooit.
+function fitBlock(element, wanted, fits) {
+  let fit = Math.max(MIN_FIT, Math.min(1, wanted));
+  element.style.setProperty('--fit', fit.toFixed(3));
+  for (let tries = 0; tries < 10 && fit > MIN_FIT && !fits(); tries++) {
+    fit = Math.max(MIN_FIT, fit - 0.01);
+    element.style.setProperty('--fit', fit.toFixed(3));
+  }
+}
+
 function fitText() {
   viewIntro.style.setProperty('--hero-scale', 1);
+  viewIntro.style.removeProperty('--fit');
   viewIntro.style.minHeight = '';
   if (phone.matches) {
     // Gsm rechtop en staande tablet: het project vult minstens het hele eerste scherm, zodat je eerst alleen
-    // het project ziet. Het proces begint pas als je scrolt. (Is het project hoger, dan scrolt het gewoon.)
-    viewIntro.style.minHeight = `${visibleHeight() - viewBar.offsetHeight}px`;
+    // het project ziet. Het proces begint pas als je scrolt.
+    const room = visibleHeight() - viewBar.offsetHeight;
+    // Past het project niet op het eerste scherm (het vierkante beeld van Pyro is hoog, of het scherm is klein),
+    // dan schaalt het hele blok mee, net zoveel als nodig: zo zie je altijd alles meteen, zo groot als het kan.
+    const height = introHeight();
+    if (height + STEP_BREATH > room) {
+      fitBlock(viewIntro, (room - STEP_BREATH) / height, () => introHeight() + STEP_BREATH <= room);
+    }
+    viewIntro.style.minHeight = `${room}px`;
     pinProcess();
     return;
   }
@@ -575,8 +602,15 @@ function visibleHeight() {
   return Math.min(viewPage.clientHeight, svhProbe.offsetHeight || Infinity, seen);
 }
 
+// Hoe hoog beeld en tekst van een stap samen zijn
+function stepHeight(step) {
+  const parts = [...step.children].map((part) => part.getBoundingClientRect());
+  return Math.max(...parts.map((part) => part.bottom)) - Math.min(...parts.map((part) => part.top));
+}
+
 function pinProcess() {
   const steps = [...viewStage.querySelectorAll('.process__step')];
+  viewProcess.style.removeProperty('--fit');
   const stack = !lessMotion && steps.length > 0 && !viewProcess.hidden;
   viewProcess.classList.toggle('process--stack', stack);
   if (!stack) return;
@@ -585,13 +619,22 @@ function pinProcess() {
   // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
   viewProcess.style.setProperty('--stage-height', `${stage}px`);
   if (!phone.matches && !lowLandscape.matches) return;
-  // Past elke stap (beeld en tekst samen) op het scherm? Zo niet, dan niet stapelen.
-  const fits = steps.every((step) => {
-    const parts = [...step.children].map((part) => part.getBoundingClientRect());
-    const height = Math.max(...parts.map((part) => part.bottom)) - Math.min(...parts.map((part) => part.top));
-    return Math.max(height, step.offsetHeight) <= stage + 1;
-  });
-  if (!fits) viewProcess.classList.remove('process--stack');
+  // Gsm rechtop en staande tablet (beeld boven de tekst): is een stap te hoog voor het scherm (het vierkante beeld
+  // van Pyro op een kleine gsm), dan schalen alle stappen van dit project samen mee, net zoveel als de hoogste
+  // stap nodig heeft. Zo stapelt elk project en horen de stappen bij elkaar.
+  if (phone.matches) {
+    const tallest = () => Math.max(...steps.map(stepHeight));
+    const height = tallest();
+    if (height + 2 * STEP_BREATH > stage) {
+      fitBlock(viewProcess, (stage - 2 * STEP_BREATH) / height, () => tallest() + 2 * STEP_BREATH <= stage);
+    }
+  }
+  // Past elke stap (beeld en tekst samen) nu op het scherm? Zo niet, dan niet stapelen.
+  const fits = steps.every((step) => Math.max(stepHeight(step), step.offsetHeight) <= stage + 1);
+  if (!fits) {
+    viewProcess.classList.remove('process--stack');
+    viewProcess.style.removeProperty('--fit');
+  }
 }
 
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
