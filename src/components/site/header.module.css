@@ -58,10 +58,11 @@
   }
 }
 
+/* Liggende gsm: het menu staat bovenaan en houdt wat lucht boven de inhoud eronder */
 @media (max-height: 560px) and (orientation: landscape) {
   .header {
     --shift: 0px;
-    margin-bottom: -21px;
+    margin-bottom: -7px;
   }
 }
 

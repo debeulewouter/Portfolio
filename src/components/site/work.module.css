@@ -248,10 +248,10 @@
   }
 }
 
-/* Laag scherm (een gsm die je liggend houdt): liggende beelden. 164px is alles behalve het beeld. */
+/* Laag scherm (een gsm die je liggend houdt): liggende beelden. 178px is alles behalve het beeld. */
 @media (max-height: 560px) and (orientation: landscape) {
   .page {
-    --card-width: min(60vw, (100svh - 164px) * 1.5);
+    --card-width: min(60vw, (100svh - 178px) * 1.5);
     --card-ratio: 3 / 2;
     --card-gap: 16px;
   }
