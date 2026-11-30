@@ -917,11 +917,12 @@ button {
   text-wrap: balance;
 }
 
-/* Gestapeld (computer en liggende gsm, zie "Proces: gestapeld" in js/project.js).
+/* Gestapeld (op elk scherm, zie "Proces: gestapeld" in js/project.js).
    Elke stap is een scherm hoog en blijft even staan (sticky, net onder de rij met het kruisje).
    Scrol je verder, dan schuift de volgende stap er van onder overheen en bedekt hem: daarom heeft elke stap
    een witte achtergrond. Alleen de browser zelf doet dit (sticky), er draait geen script tijdens het scrollen.
-   Zonder .process--stack (gsm rechtop, staande tablet, minder beweging) staan de stappen gewoon onder elkaar. */
+   Op een gsm rechtop en een staande tablet staat de tekst onder het beeld, samen in dezelfde stap.
+   Zonder .process--stack (minder beweging, of een stap die niet op het scherm past) staan de stappen gewoon onder elkaar. */
 .process--stack {
   --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
   padding-top: var(--nav-top);   /* evenveel wit onder het project als onderaan de pagina */
@@ -1447,6 +1448,11 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     padding-top: 72px;
   }
 
+  /* Gestapeld (zie .process--stack): de eerste stap sluit aan op het project, zoals op de computer */
+  .process--stack {
+    padding-top: var(--nav-top);
+  }
+
   .process__stage {
     gap: 56px;
   }
@@ -1651,6 +1657,36 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
     line-height: 1.25;
   }
 
+  /* Proces: beeld links en tekst rechts, zoals het project zelf hier. De gsm-regel hierboven zet ze onder
+     elkaar, en die geldt ook op een liggende iPhone: iOS houdt links en rechts ruimte vrij, waardoor de
+     pagina smaller is dan 768px. Zonder dit vult het beeld het hele scherm en valt de tekst weg.
+     Dezelfde maten als de tekst naast het project hierboven. */
+  .process--stack {
+    padding-top: var(--nav-top);
+  }
+
+  .process__step {
+    --step-share: 0.45;
+    grid-template-columns: var(--step-size) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .process__text {
+    gap: 10px;
+  }
+
+  .process__story {
+    gap: 6px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .process__heading {
+    margin-top: -0.2em;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+
   /* Me: foto links, tekst rechts */
   .page--me {
     padding-bottom: var(--nav-top);
@@ -1715,6 +1751,18 @@ html:has(.nav a:nth-child(3)[aria-current="page"])::view-transition-image-pair(n
 @media (max-height: 400px) and (orientation: landscape) {
   .case__info > .case__year {
     display: none;
+  }
+}
+
+/* Nog lager (een kleine liggende iPhone, of een liggende gsm met meerdere tabbladen open): het beeld van een
+   processtap wordt smaller en de tekst iets kleiner, zodat de tekst naast het beeld op het scherm blijft passen. */
+@media (max-height: 320px) and (orientation: landscape) {
+  .process__step {
+    --step-share: 0.38;
+  }
+
+  .process__story {
+    font-size: 15px;
   }
 }
 

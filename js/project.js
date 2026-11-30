@@ -214,6 +214,9 @@ function fitText() {
   viewIntro.style.setProperty('--hero-scale', 1);
   viewIntro.style.minHeight = '';
   if (phone.matches) {
+    // Gsm rechtop en staande tablet: het project vult minstens het hele eerste scherm, zodat je eerst alleen
+    // het project ziet. Het proces begint pas als je scrolt. (Is het project hoger, dan scrolt het gewoon.)
+    viewIntro.style.minHeight = `${visibleHeight() - viewBar.offsetHeight}px`;
     pinProcess();
     return;
   }
@@ -550,18 +553,45 @@ if (history.state?.project) history.back();
 
 // ---------- Proces: gestapeld ----------
 
-// Op de computer (en een liggende gsm) blijft elke stap even staan en schuift de volgende eroverheen
+// Op elk scherm blijft elke stap even staan en schuift de volgende eroverheen
 // (zie .process--stack in de CSS; dat doet de browser zelf). Hier zetten we alleen de maten:
 // net onder de rij met het kruisje, en zo hoog als het scherm eronder.
-// Op een gsm rechtop, een staande tablet of met minder beweging staan de stappen gewoon onder elkaar.
+// Op een gsm rechtop en een staande tablet staat de tekst onder het beeld, in dezelfde stap.
+// Met minder beweging, of als een stap niet op het scherm past (een kleine gsm met een hoog beeld),
+// staan de stappen gewoon onder elkaar: liever dat dan tekst die onder de volgende stap verdwijnt.
+
+// Een gsm of tablet: daar kan een balk van de browser over de pagina liggen, en past niet elke stap op het scherm.
+const lowLandscape = window.matchMedia('(max-height: 560px) and (orientation: landscape)');
+// 100svh is de schermhoogte met alle balken van de browser zichtbaar: het kleinste stuk dat je zeker ziet.
+const svhProbe = document.createElement('div');
+svhProbe.style.cssText = 'position: fixed; top: 0; left: 0; width: 0; height: 100svh; visibility: hidden; pointer-events: none;';
+document.body.append(svhProbe);
+
+// Hoeveel van de projectpagina je echt ziet. Op de computer is dat gewoon de pagina zelf.
+function visibleHeight() {
+  if (!phone.matches && !lowLandscape.matches) return viewPage.clientHeight;
+  const viewport = window.visualViewport;
+  const seen = viewport && viewport.scale === 1 ? viewport.height : Infinity;   // ingezoomd met twee vingers telt niet
+  return Math.min(viewPage.clientHeight, svhProbe.offsetHeight || Infinity, seen);
+}
+
 function pinProcess() {
-  const steps = viewStage.querySelectorAll('.process__step');
-  const stack = !phone.matches && !lessMotion && steps.length > 0 && !viewProcess.hidden;
+  const steps = [...viewStage.querySelectorAll('.process__step')];
+  const stack = !lessMotion && steps.length > 0 && !viewProcess.hidden;
   viewProcess.classList.toggle('process--stack', stack);
   if (!stack) return;
+  const stage = visibleHeight() - viewBar.offsetHeight;
   viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
   // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
-  viewProcess.style.setProperty('--stage-height', `${viewPage.clientHeight - viewBar.offsetHeight}px`);
+  viewProcess.style.setProperty('--stage-height', `${stage}px`);
+  if (!phone.matches && !lowLandscape.matches) return;
+  // Past elke stap (beeld en tekst samen) op het scherm? Zo niet, dan niet stapelen.
+  const fits = steps.every((step) => {
+    const parts = [...step.children].map((part) => part.getBoundingClientRect());
+    const height = Math.max(...parts.map((part) => part.bottom)) - Math.min(...parts.map((part) => part.top));
+    return Math.max(height, step.offsetHeight) <= stage + 1;
+  });
+  if (!fits) viewProcess.classList.remove('process--stack');
 }
 
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
