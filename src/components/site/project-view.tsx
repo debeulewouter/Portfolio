@@ -117,6 +117,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     let closingWithControl = false;
     let zoomAnimation: Animation | null = null;
     let fitFrame = 0;
+    let restStep = 0; // de stap waarop de pagina het laatst stilstond (0 = het project zelf)
 
     // Zet stukken van de pagina uit (of weer aan): je kunt er dan niet op klikken en komt er met de Tab toets niet op
     const setInert = (elements: HTMLElement[], inert: boolean) => elements.forEach((element) => { element.inert = inert; });
@@ -138,6 +139,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       intro.style.setProperty("--hero-ratio", String(ratio));
       flag(intro, "wide", ratio > 1.2);
       page.scrollTop = 0;
+      restStep = 0;
       flag(view, "scrolled", false);
     }
 
@@ -307,7 +309,14 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       if (!isOpen() || fitFrame) return;
       fitFrame = requestAnimationFrame(() => {
         fitFrame = 0;
+        // Het scherm verandert (venster versleept, gsm gekanteld, een balk van de browser die in- of uitklapt):
+        // alles wordt opnieuw gemeten, maar je blijft op de stap waar je stond in plaats van terug bovenaan te belanden.
+        const before = page.scrollTop;
+        const step = snapPoints.length > 0 ? restStep : -1;
         fitText();
+        // Klikte de pagina niet vast (of nu niet meer), dan gewoon dezelfde plek of de stap die daar het dichtst bij ligt
+        const top = snapPoints.length === 0 ? before : snapPoints[step >= 0 ? step : nearestSnap(before)];
+        if (top !== undefined && Math.abs(page.scrollTop - top) > 1) page.scrollTo({ top, behavior: "instant" });
       });
     };
     window.addEventListener("resize", onResize);
@@ -624,8 +633,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     let snapBusyUntil = 0; // tot dan loopt de beweging nog: verdere wielbewegingen tellen niet
     const gesture = wheelGesture(); // houdt bij welke wielbewegingen samen één veeg zijn
 
-    function nearestSnap() {
-      const here = page.scrollTop;
+    function nearestSnap(here = page.scrollTop) {
       let best = 0;
       snapPoints.forEach((point, index) => {
         if (Math.abs(point - here) < Math.abs(snapPoints[best]! - here)) best = index;
@@ -705,6 +713,12 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       const scrolled = page.scrollTop > 0;
       flag(view, "scrolled", scrolled);
       if (scrolled) stopNudge();
+      // Onthouden op welke stap de pagina stilstaat (zie onResize). Niet terwijl het scherm net van formaat
+      // veranderde: dan kloppen de plaatsen nog niet.
+      if (!fitFrame && snapPoints.length > 0) {
+        const step = nearestSnap();
+        if (Math.abs(snapPoints[step]! - page.scrollTop) < 2) restStep = step;
+      }
     };
     page.addEventListener("scroll", onScroll, { passive: true });
 
