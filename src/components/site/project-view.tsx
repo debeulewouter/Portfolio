@@ -13,7 +13,6 @@
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { CSSProperties, Ref } from "react";
 import { flushSync } from "react-dom";
-import { useInView } from "motion/react";
 import { X } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { TextReveal } from "@/components/arc/text-reveal/text-reveal";
@@ -21,6 +20,7 @@ import { holdBackdrop } from "@/lib/backdrop";
 import { cardVideoState, playCardVideo } from "@/lib/card-videos";
 import type { Project, ProjectStep } from "@/lib/projects";
 import styles from "./project-view.module.css";
+import { wheelGesture } from "./wheel-gesture";
 
 export interface ProjectViewHandle {
   open: (index: number) => void;
@@ -117,6 +117,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     let closingWithControl = false;
     let zoomAnimation: Animation | null = null;
     let fitFrame = 0;
+    let restStep = 0; // de stap waarop de pagina het laatst stilstond (0 = het project zelf)
 
     // Zet stukken van de pagina uit (of weer aan): je kunt er dan niet op klikken en komt er met de Tab toets niet op
     const setInert = (elements: HTMLElement[], inert: boolean) => elements.forEach((element) => { element.inert = inert; });
@@ -138,6 +139,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       intro.style.setProperty("--hero-ratio", String(ratio));
       flag(intro, "wide", ratio > 1.2);
       page.scrollTop = 0;
+      restStep = 0;
       flag(view, "scrolled", false);
     }
 
@@ -307,7 +309,14 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       if (!isOpen() || fitFrame) return;
       fitFrame = requestAnimationFrame(() => {
         fitFrame = 0;
+        // Het scherm verandert (venster versleept, gsm gekanteld, een balk van de browser die in- of uitklapt):
+        // alles wordt opnieuw gemeten, maar je blijft op de stap waar je stond in plaats van terug bovenaan te belanden.
+        const before = page.scrollTop;
+        const step = snapPoints.length > 0 ? restStep : -1;
         fitText();
+        // Klikte de pagina niet vast (of nu niet meer), dan gewoon dezelfde plek of de stap die daar het dichtst bij ligt
+        const top = snapPoints.length === 0 ? before : snapPoints[step >= 0 ? step : nearestSnap(before)];
+        if (top !== undefined && Math.abs(page.scrollTop - top) > 1) page.scrollTo({ top, behavior: "instant" });
       });
     };
     window.addEventListener("resize", onResize);
@@ -622,11 +631,9 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     // hier zelf naar de volgende of vorige stap.
     let snapIndex = 0; // de stap waar we staan of naartoe gaan
     let snapBusyUntil = 0; // tot dan loopt de beweging nog: verdere wielbewegingen tellen niet
-    let lastWheelTime = 0;
-    let lastWheelSize = 0;
+    const gesture = wheelGesture(); // houdt bij welke wielbewegingen samen één veeg zijn
 
-    function nearestSnap() {
-      const here = page.scrollTop;
+    function nearestSnap(here = page.scrollTop) {
       let best = 0;
       snapPoints.forEach((point, index) => {
         if (Math.abs(point - here) < Math.abs(snapPoints[best]! - here)) best = index;
@@ -649,16 +656,18 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       if (!page.hasAttribute("data-snapping") || event.ctrlKey || snapPoints.length === 0) return; // ctrl + wiel = inzoomen
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
       event.preventDefault();
-      const now = performance.now();
       const size = Math.abs(event.deltaY) * (event.deltaMode === 1 ? 32 : 1); // sommige muizen tellen in regels
-      const pause = now - lastWheelTime;
-      const fading = size < lastWheelSize || size < 20; // een trackpad rolt na een veeg nog even uit, steeds zwakker
-      lastWheelTime = now;
-      lastWheelSize = size;
-      if (now < snapBusyUntil) return;
-      if (pause < 80 && fading) return; // de staart van de vorige beweging
-      if (size < 4) return;
-      stepSnap(event.deltaY > 0 ? 1 : -1);
+      const direction = Math.sign(event.deltaY);
+      // Eén veeg is één stap, hoe lang ze ook uitrolt. De tijd van de beweging zelf telt, niet het moment waarop
+      // de pagina ze verwerkt: hapert de pagina even, dan zit er anders een pauze in een veeg die gewoon doorliep.
+      gesture.feed(event.timeStamp, size, direction);
+      if (performance.now() < snapBusyUntil) {
+        gesture.spend(); // de pagina beweegt nog: deze veeg hoort bij die stap
+        return;
+      }
+      if (gesture.spent || size < 4) return;
+      gesture.spend();
+      stepSnap(direction);
     };
     page.addEventListener("wheel", onWheel, { passive: false });
 
@@ -704,6 +713,12 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       const scrolled = page.scrollTop > 0;
       flag(view, "scrolled", scrolled);
       if (scrolled) stopNudge();
+      // Onthouden op welke stap de pagina stilstaat (zie onResize). Niet terwijl het scherm net van formaat
+      // veranderde: dan kloppen de plaatsen nog niet.
+      if (!fitFrame && snapPoints.length > 0) {
+        const step = nearestSnap();
+        if (Math.abs(snapPoints[step]! - page.scrollTop) < 2) restStep = step;
+      }
     };
     page.addEventListener("scroll", onScroll, { passive: true });
 
@@ -794,7 +809,17 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       }
       // Pijltjes, Page Up/Down en spatie: één stap verder of terug
       const target = event.target as HTMLElement | null;
-      if (isZoomed() || !page.hasAttribute("data-snapping") || target === hero || target?.closest("button, input, [role='slider']")) return;
+      // Ook als het kruisje de focus heeft (dat is zo vlak na het openen): spatie scrolt dan, ze sluit het project niet.
+      // Sluiten doe je met Enter of Esc. Alleen op het grote beeld betekent spatie iets anders (de video groot zetten).
+      if (isZoomed() || !page.hasAttribute("data-snapping") || target === hero) return;
+      // Home en End: naar het project zelf of naar de laatste stap, in elke browser hetzelfde
+      if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        snapIndex = event.key === "Home" ? 0 : snapPoints.length - 1;
+        snapBusyUntil = performance.now() + 650;
+        page.scrollTo({ top: snapPoints[snapIndex], behavior: "smooth" });
+        return;
+      }
       const down = ["ArrowDown", "PageDown"].includes(event.key) || (event.key === " " && !event.shiftKey);
       const up = ["ArrowUp", "PageUp"].includes(event.key) || (event.key === " " && event.shiftKey);
       if (!down && !up) return;
@@ -909,10 +934,25 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
 /** Eén stap van het proces: groot beeld en tekst ernaast. De tekst komt binnen zodra de stap in beeld schuift. */
 function Step({ step, number, scroller }: { step: ProjectStep; number: number; scroller: React.RefObject<HTMLDivElement | null> }) {
   const textRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(textRef, { root: scroller, amount: 0.5 });
-  // Telkens de stap in beeld schuift, speelt de titel opnieuw (een nieuwe key laat de tekstanimatie van Arc herbeginnen)
-  const [seen, setSeen] = useState({ inView: false, count: 0 });
-  if (inView !== seen.inView) setSeen({ inView, count: seen.count + (inView ? 1 : 0) });
+  // De tekst komt binnen zodra de helft ervan in beeld is, en begint pas opnieuw nadat de stap helemaal uit beeld
+  // is geweest. Zo verdwijnt of herbegint ze nooit terwijl je ze ziet, ook niet als je met je vinger heen en weer
+  // schuift. Het kenmerk data-in staat rechtstreeks op het element en de CSS doet de rest: tijdens het scrollen
+  // wordt er niets aan de pagina verbouwd, dus het vastklikken van de browser wordt nooit gestoord.
+  useEffect(() => {
+    const text = textRef.current;
+    if (!text) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        if (entry.intersectionRatio >= 0.5) text.setAttribute("data-in", "");
+        else if (entry.intersectionRatio <= 0) text.removeAttribute("data-in");
+      },
+      { root: scroller.current, threshold: [0, 0.5] },
+    );
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, [scroller]);
   const shape = { ...(step.ratio ? { "--step-ratio": step.ratio } : {}), ...(step.share ? { "--step-share": step.share } : {}) } as CSSProperties;
 
   return (
@@ -927,8 +967,8 @@ function Step({ step, number, scroller }: { step: ProjectStep; number: number; s
         loading="lazy"
         decoding="async"
       />
-      <div ref={textRef} className={styles.text} data-in={inView || undefined}>
-        <TextReveal key={seen.count} as="h3" text={step.title} className={styles.stepTitle} />
+      <div ref={textRef} className={styles.text}>
+        <TextReveal as="h3" text={step.title} className={styles.stepTitle} />
         <p className={styles.stepBody}>{step.text}</p>
         <dl className={styles.info}>
           <div><dt>Step</dt><dd>{String(number).padStart(2, "0")}</dd></div>

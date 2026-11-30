@@ -414,12 +414,18 @@
 }
 
 /* De uitleg en het lijstje van een stap komen na de titel binnen, zodra de stap in beeld schuift
-   (data-in, gezet door project-view.tsx). Schuift de stap weer uit beeld, dan begint het de volgende keer opnieuw. */
+   (data-in, gezet door project-view.tsx). Is de stap helemaal uit beeld geweest, dan begint het de volgende keer opnieuw. */
 @media (prefers-reduced-motion: no-preference) {
   /* De titel is weg tot de stap in beeld is: dan begint de tekstanimatie van Arc */
   .text:not([data-in]) .stepTitle {
     opacity: 0;
     transition: opacity var(--duration-fast) var(--ease-exit);
+  }
+
+  /* Zolang de stap uit beeld is staat de tekstanimatie van Arc af. Komt de stap in beeld, dan geldt ze weer en begint
+     ze vanzelf van voren: zo hoeft de titel niet opnieuw opgebouwd te worden om ze te laten herbeginnen. */
+  .text:not([data-in]) .stepTitle * {
+    animation: none;
   }
 
   .stepBody,
