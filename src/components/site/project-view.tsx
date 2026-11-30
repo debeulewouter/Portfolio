@@ -812,6 +812,14 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       // Ook als het kruisje de focus heeft (dat is zo vlak na het openen): spatie scrolt dan, ze sluit het project niet.
       // Sluiten doe je met Enter of Esc. Alleen op het grote beeld betekent spatie iets anders (de video groot zetten).
       if (isZoomed() || !page.hasAttribute("data-snapping") || target === hero) return;
+      // Home en End: naar het project zelf of naar de laatste stap, in elke browser hetzelfde
+      if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        snapIndex = event.key === "Home" ? 0 : snapPoints.length - 1;
+        snapBusyUntil = performance.now() + 650;
+        page.scrollTo({ top: snapPoints[snapIndex], behavior: "smooth" });
+        return;
+      }
       const down = ["ArrowDown", "PageDown"].includes(event.key) || (event.key === " " && !event.shiftKey);
       const up = ["ArrowUp", "PageUp"].includes(event.key) || (event.key === " " && event.shiftKey);
       if (!down && !up) return;

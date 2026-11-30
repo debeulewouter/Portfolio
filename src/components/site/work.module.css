@@ -260,13 +260,16 @@
     margin-bottom: var(--space-2);
   }
 
+  /* Staat de balk van de browser erbij, dan is het scherm nog lager en worden de kaarten smal. De titel krimpt dan
+     mee en blijft op één regel: twee regels passen niet meer onder het beeld. */
   .title {
-    font-size: var(--text-base);
+    font-size: clamp(12px, calc(var(--card-width) * 0.075), var(--text-base));
+    white-space: nowrap;
   }
 
   .year,
   .kind {
-    font-size: var(--text-sm);
+    font-size: clamp(11px, calc(var(--card-width) * 0.065), var(--text-sm));
   }
 
   .kind {
