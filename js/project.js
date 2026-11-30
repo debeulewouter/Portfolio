@@ -608,17 +608,104 @@ function stepHeight(step) {
   return Math.max(...parts.map((part) => part.bottom)) - Math.min(...parts.map((part) => part.top));
 }
 
+// Scrollen per scherm. Staan de stappen gestapeld, dan klikt de pagina vast (scroll-snap in de CSS) op het project
+// en op elke stap: je blijft nooit halverwege tussen twee stappen hangen, en elke veeg of scroll gaat één stap verder.
+// De browser doet het scrollen zelf; hier zetten we alleen onzichtbare ankers op de plaatsen waar de pagina
+// moet stilstaan. De stappen zelf zijn sticky en verschuiven tijdens het scrollen: daarom vaste ankers ernaast.
+let snapPoints = [];   // waar de pagina mag stilstaan (scrollTop): het project en elke stap
+
+function placeSnaps(steps) {
+  viewProcess.querySelectorAll('.process__snap').forEach((snap) => snap.remove());
+  viewProcess.style.removeProperty('--stack-end');
+  snapPoints = [];
+  // Alleen als ook het project zelf op het scherm past: anders zou je de onderkant ervan niet kunnen lezen
+  const snapping = steps.length > 0 && viewBar.offsetHeight + viewIntro.offsetHeight <= viewPage.clientHeight + 1;
+  viewPage.classList.toggle('is-snapping', snapping);
+  if (steps.length > 0) {
+    // De pagina eindigt precies bij de laatste stap. Zonder dit kun je nog een stukje verder scrollen (de witruimte
+    // onderaan de pagina) en schuift de laatste stap hoger dan de andere.
+    const pageBottom = parseFloat(getComputedStyle(viewPage).paddingBottom) || 0;
+    const stageHeight = visibleHeight() - viewBar.offsetHeight;
+    const below = viewPage.clientHeight - viewBar.offsetHeight - stageHeight;   // ligt er een balk van de browser over de pagina, dan zoveel
+    viewProcess.style.setProperty('--stack-end', `${below - pageBottom}px`);
+  }
+  if (!snapping) return;
+  viewPage.style.setProperty('--snap-top', `${viewBar.offsetHeight}px`);
+  // Waar de bovenkant van het scherm moet staan zodat een stap precies onder de rij met het kruisje ligt,
+  // gemeten vanaf de bovenkant van het proces
+  let top = viewStage.getBoundingClientRect().top - viewProcess.getBoundingClientRect().top - viewBar.offsetHeight;
+  const processTop = viewProcess.getBoundingClientRect().top - viewPage.getBoundingClientRect().top + viewPage.scrollTop;
+  snapPoints.push(0);
+  steps.forEach((step) => {
+    const snap = document.createElement('span');
+    snap.className = 'process__snap';
+    snap.style.top = `${top}px`;
+    viewProcess.append(snap);
+    snapPoints.push(processTop + top);
+    top += step.offsetHeight;
+  });
+}
+
+// Met het muiswiel, een trackpad of het toetsenbord: één beweging is één stap. De browser klikt zelf wel vast na
+// een veeg op een aanraakscherm, maar één tik van een muiswiel is te klein en zou terugveren. Daarom scrollen we
+// hier zelf naar de volgende of vorige stap.
+let snapIndex = 0;        // de stap waar we staan of naartoe gaan
+let snapBusyUntil = 0;    // tot dan loopt de beweging nog: verdere wielbewegingen tellen niet
+let lastWheelTime = 0;
+let lastWheelSize = 0;
+
+function nearestSnap() {
+  const here = viewPage.scrollTop;
+  let best = 0;
+  snapPoints.forEach((point, index) => {
+    if (Math.abs(point - here) < Math.abs(snapPoints[best] - here)) best = index;
+  });
+  return best;
+}
+
+function stepSnap(direction) {
+  const now = performance.now();
+  if (now >= snapBusyUntil) snapIndex = nearestSnap();
+  const next = Math.max(0, Math.min(snapPoints.length - 1, snapIndex + direction));
+  if (next === snapIndex) return;
+  snapIndex = next;
+  snapBusyUntil = now + 650;
+  viewPage.scrollTo({ top: snapPoints[next], behavior: 'smooth' });
+}
+
+viewPage.addEventListener('wheel', (event) => {
+  if (!viewPage.classList.contains('is-snapping') || event.ctrlKey || snapPoints.length === 0) return;   // ctrl + wiel = inzoomen
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  event.preventDefault();
+  const now = performance.now();
+  const size = Math.abs(event.deltaY) * (event.deltaMode === 1 ? 32 : 1);   // sommige muizen tellen in regels
+  const pause = now - lastWheelTime;
+  const fading = size < lastWheelSize || size < 20;   // een trackpad rolt na een veeg nog even uit, steeds zwakker
+  lastWheelTime = now;
+  lastWheelSize = size;
+  if (now < snapBusyUntil) return;
+  if (pause < 80 && fading) return;   // de staart van de vorige beweging
+  if (size < 4) return;
+  stepSnap(event.deltaY > 0 ? 1 : -1);
+}, { passive: false });
+
 function pinProcess() {
   const steps = [...viewStage.querySelectorAll('.process__step')];
   viewProcess.style.removeProperty('--fit');
   const stack = !lessMotion && steps.length > 0 && !viewProcess.hidden;
   viewProcess.classList.toggle('process--stack', stack);
-  if (!stack) return;
+  if (!stack) {
+    placeSnaps([]);
+    return;
+  }
   const stage = visibleHeight() - viewBar.offsetHeight;
   viewProcess.style.setProperty('--stage-top', `${viewBar.offsetHeight}px`);
   // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
   viewProcess.style.setProperty('--stage-height', `${stage}px`);
-  if (!phone.matches && !lowLandscape.matches) return;
+  if (!phone.matches && !lowLandscape.matches) {
+    placeSnaps(steps);
+    return;
+  }
   // Gsm rechtop en staande tablet (beeld boven de tekst): is een stap te hoog voor het scherm (het vierkante beeld
   // van Pyro op een kleine gsm), dan schalen alle stappen van dit project samen mee, net zoveel als de hoogste
   // stap nodig heeft. Zo stapelt elk project en horen de stappen bij elkaar.
@@ -635,6 +722,7 @@ function pinProcess() {
     viewProcess.classList.remove('process--stack');
     viewProcess.style.removeProperty('--fit');
   }
+  placeSnaps(fits ? steps : []);
 }
 
 // Scrol je naar het proces, dan krijgt de rij met het kruisje een witte strook (zie .is-scrolled in de CSS):
@@ -654,7 +742,17 @@ viewHero.addEventListener('keydown', (event) => {
 
 // Esc: eerst de grote video terug, nog eens Esc sluit het project
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !view.classList.contains('is-open')) return;
-  if (isZoomed()) zoomOut();
-  else requestProjectClose();
+  if (!view.classList.contains('is-open')) return;
+  if (event.key === 'Escape') {
+    if (isZoomed()) zoomOut();
+    else requestProjectClose();
+    return;
+  }
+  // Pijltjes, Page Up/Down en spatie: één stap verder of terug (zie "Scrollen per scherm")
+  if (isZoomed() || !viewPage.classList.contains('is-snapping') || event.target === viewHero) return;
+  const down = ['ArrowDown', 'PageDown'].includes(event.key) || (event.key === ' ' && !event.shiftKey);
+  const up = ['ArrowUp', 'PageUp'].includes(event.key) || (event.key === ' ' && event.shiftKey);
+  if (!down && !up) return;
+  event.preventDefault();
+  stepSnap(down ? 1 : -1);
 });

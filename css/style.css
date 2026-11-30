@@ -942,6 +942,9 @@ button {
 .process--stack {
   --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
   padding-top: var(--nav-top);   /* evenveel wit onder het project als onderaan de pagina */
+  /* De pagina eindigt precies bij de laatste stap (--stack-end, gezet door js/project.js, heft de witruimte onderaan
+     de pagina op). Zo staat de laatste stap op dezelfde plek als de andere en schuift hij niet hoger. */
+  margin-bottom: var(--stack-end, 0px);
 }
 
 .process--stack .process__stage {
@@ -959,6 +962,33 @@ button {
   margin-inline: calc(-1 * var(--margin));   /* het wit loopt tot de randen van het scherm */
   padding-inline: calc(var(--margin) + 100% * (1 - var(--fit, 1)) / 2);   /* met --fit kleiner dan 1 wordt de inhoud smaller, in het midden */
   background: var(--white);
+}
+
+/* Scrollen per scherm (zie placeSnaps in js/project.js). Met gestapelde stappen klikt de pagina vast op het project
+   en op elke stap: je kunt niet halverwege blijven hangen, en één veeg of scroll gaat precies één stap verder
+   (scroll-snap-stop). De ankers zijn onzichtbare punten op de plek waar de pagina moet stilstaan. */
+.project__page.is-snapping {
+  scroll-snap-type: y mandatory;
+}
+
+.is-snapping .project__intro {
+  scroll-margin-top: var(--snap-top, 0px);   /* de rij met het kruisje erboven hoort bij het eerste scherm */
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.project__process {
+  position: relative;   /* de ankers staan ten opzichte van het proces */
+}
+
+.process__snap {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 /* Gescrold naar het proces: de rij met het kruisje wordt een witte strook, de beelden schuiven eronderdoor */
