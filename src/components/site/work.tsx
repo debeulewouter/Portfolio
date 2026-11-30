@@ -16,8 +16,8 @@
 //   - met de muis kun je de carrousel slepen.
 // Klik je op een project, dan opent de projectpagina (components/site/project-view.tsx).
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, Ref } from "react";
 import { ProjectView } from "@/components/site/project-view";
 import type { ProjectViewHandle } from "@/components/site/project-view";
 import { cardVideoState, playCardVideo } from "@/lib/card-videos";
@@ -43,8 +43,8 @@ interface Rail {
 }
 
 export function Work() {
-  const [active, setActive] = useState(NEWEST); // welke kaart in het midden staat
   const grid = useRef<HTMLDivElement>(null);
+  const showDot = useRef<ShowDot>(null); // zegt de bolletjes welke kaart in het midden staat
   const rail = useRef<Rail | null>(null);
   const view = useRef<ProjectViewHandle>(null);
   // Alleen in de pagina zoals ze van de server komt: daar voert de browser het scriptje uit voor hij tekent
@@ -109,7 +109,7 @@ export function Work() {
           card.style.opacity = String(1 - 0.6 * distance);
         }
       }
-      setActive(activeIndex);
+      showDot.current?.(activeIndex);
     }
 
     // Maximaal één update per beeldje van het scherm
@@ -221,8 +221,6 @@ export function Work() {
     };
   }, []);
 
-  const titles = [...projects.map((project) => project.title), "Coming soon"];
-
   return (
     <>
       <main className={styles.page}>
@@ -241,16 +239,32 @@ export function Work() {
         </section>
         {fromServer ? <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: START }} /> : null}
 
-        {/* Onder de carrousel: de bolletjes, één per kaart. Het actieve bolletje wordt een streepje. */}
-        <div className={styles.dots}>
-          {titles.map((title, index) => (
-            <button key={title} type="button" className={styles.dot} aria-label={`Go to ${title}`} aria-current={index === active} onClick={() => rail.current?.scrollToCard(index)} />
-          ))}
-        </div>
+        <Dots ref={showDot} onPick={(index) => rail.current?.scrollToCard(index)} />
       </main>
 
       <ProjectView ref={view} projects={projects} onShow={(index) => rail.current?.centerOn(index)} />
     </>
+  );
+}
+
+type ShowDot = (index: number) => void;
+const titles = [...projects.map((project) => project.title), "Coming soon"];
+
+/**
+ * Onder de carrousel: de bolletjes, één per kaart. Het actieve bolletje wordt een streepje.
+ * Ze houden zelf bij welk bolletje actief is: verandert dat tijdens het vegen, dan tekent React alleen
+ * de bolletjes opnieuw en niet de hele pagina met alle projecten.
+ */
+function Dots({ ref, onPick }: { ref: Ref<ShowDot>; onPick: (index: number) => void }) {
+  const [active, setActive] = useState(NEWEST);
+  useImperativeHandle(ref, () => setActive, []);
+
+  return (
+    <div className={styles.dots}>
+      {titles.map((title, index) => (
+        <button key={title} type="button" className={styles.dot} aria-label={`Go to ${title}`} aria-current={index === active} onClick={() => onPick(index)} />
+      ))}
+    </div>
   );
 }
 
