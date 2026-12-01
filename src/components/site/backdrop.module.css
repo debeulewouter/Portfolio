@@ -1,5 +1,5 @@
 /* De video ligt achter alles en vult het scherm.
-   opacity: hoe zwart de accenten zijn. 1 = zuiver zwart, lager = grijzer.
+   opacity: hoe sterk de grijze vlakken zijn. 1 = zoals in het bestand, lager = lichter.
    background: het beeld dat je ziet zolang de video zelf nog geen beeld heeft (--backdrop-start in globals.css). */
 .backdrop {
   position: fixed;
@@ -20,13 +20,74 @@
   opacity: 0.3;
 }
 
-/* Donker thema: de video is wit met zwarte accenten, dus omgekeerd */
+/* Een rechtopstaand scherm toont maar een smalle strook van de video. In het midden is die bijna altijd wit,
+   dus daar schuift het beeld op naar rechts, waar evenveel licht en grijs door elkaar bewegen als op een breed scherm. */
+@media (orientation: portrait) {
+  .backdrop {
+    object-position: 75% 50%;
+    background-position: 75% 50%;
+  }
+}
+
+/* De filmkorrel: een beeldje van 192 px met willekeurige, bijna doorzichtige puntjes (public/images/grain.png, 16 KB),
+   dat zich over het hele scherm herhaalt, boven de video en onder al de rest.
+   Het vlak met de korrel (::before) is één tegel groter dan het scherm en verspringt 12 keer per seconde, zodat de
+   korrel leeft zoals op film. Alleen het vlak verschuift: de browser hoeft niets opnieuw te tekenen.
+   Het kader eromheen is precies zo groot als het scherm en snijdt de rest af, zodat de pagina nooit breder wordt. */
+.grain {
+  --tile: 192px;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity var(--duration-considered) var(--ease-standard);
+}
+
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--tile)) 0 0 calc(-1 * var(--tile));
+  background: url("/images/grain.png?v=1") 0 0 / var(--tile) var(--tile);
+  image-rendering: pixelated;   /* scherpe puntjes, ook op een scherm met meer pixels */
+}
+
+/* Op Work zachter, net als de video */
+.grain[data-soft] {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grain::before {
+    animation: grain 0.64s steps(1) infinite;
+    will-change: transform;
+  }
+}
+
+/* Staat er een project open, dan staat de achtergrond stil (zie lib/backdrop.ts), en de korrel dus ook */
+:global(body[data-project-open]) .grain::before {
+  animation-play-state: paused;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  12.5% { transform: translate(83px, 141px); }
+  25% { transform: translate(160px, 37px); }
+  37.5% { transform: translate(29px, 102px); }
+  50% { transform: translate(118px, 179px); }
+  62.5% { transform: translate(64px, 11px); }
+  75% { transform: translate(147px, 90px); }
+  87.5% { transform: translate(11px, 163px); }
+}
+
+/* Donker thema: de video is wit met grijze vlakken, dus omgekeerd */
 :global(:root[data-theme="dark"]) .backdrop {
   filter: invert(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop {
+  .backdrop,
+  .grain {
     transition: none;
   }
 }
