@@ -687,11 +687,29 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       page.scrollTo({ top: snapPoints[next], behavior: "smooth" });
     }
 
+    // Een veeg op een trackpad of Magic Mouse is voor de browser één geheel, en alleen bij haar eerste beweging kan
+    // de pagina zeggen "deze veeg scrol ik zelf". Zegt de pagina dat niet, dan scrolt de browser de hele veeg zelf,
+    // met het uitrollen erbij, en luistert hij voor de rest van die veeg niet meer naar ons.
+    // Die eerste beweging is maar één of twee pixels en gaat geregeld precies schuin (evenveel opzij als omlaag).
+    // Daarom beslissen we per veeg, bij haar eerste beweging: alleen een veeg die zijwaarts begint (twee vingers
+    // opzij = terug in de browser) laten we aan de browser. Elke andere veeg is van ons, en blijft dat tot ze stopt.
+    let wheelOurs = false; // scrollen wij de veeg die nu loopt?
+    let wheelLast = -Infinity; // wanneer de vorige wielbeweging gebeurde
+
     const onWheel = (event: WheelEvent) => {
       stopNudge(); // scrol je met een wiel, dan neem jij het over
       if (!page.hasAttribute("data-snapping") || event.ctrlKey || snapPoints.length === 0) return; // ctrl + wiel = inzoomen
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      const started = event.timeStamp - wheelLast > 150; // na een pauze begint een nieuwe veeg
+      wheelLast = event.timeStamp;
+      if (started) wheelOurs = !sideways;
+      // Begon de veeg zijwaarts maar gaat ze nu omlaag of omhoog, en mogen we ze nog overnemen? Dan is ze van ons.
+      else if (!wheelOurs && !sideways && event.cancelable) wheelOurs = true;
+      // Een veeg die de browser zelf scrolt, sturen wij niet ook nog. Twee die tegelijk scrollen, dat gaf een sprong
+      // van twee stappen en een pagina die terugveerde.
+      if (!wheelOurs || !event.cancelable) return;
       event.preventDefault();
+      if (sideways || !event.deltaY) return; // een beweging opzij midden in onze veeg: tegenhouden, maar ze telt niet mee
       const size = Math.abs(event.deltaY) * (event.deltaMode === 1 ? 32 : 1); // sommige muizen tellen in regels
       const direction = Math.sign(event.deltaY);
       // Eén veeg is één stap, hoe lang ze ook uitrolt. De tijd van de beweging zelf telt, niet het moment waarop
