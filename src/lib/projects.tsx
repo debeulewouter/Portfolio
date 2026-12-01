@@ -210,4 +210,4 @@ export const projects: Project[] = [
 ];
 
 /** De achtergrondvideo achter elke pagina. */
-export const BACKDROP = "/videos/backdrop.mp4?v=6";
+export const BACKDROP = "/videos/backdrop.mp4?v=7";

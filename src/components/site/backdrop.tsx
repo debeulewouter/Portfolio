@@ -9,9 +9,10 @@ import { pageOf } from "@/lib/routes";
 import styles from "./backdrop.module.css";
 
 /**
- * De bewegende achtergrond: een kleine, wazige video achter alles. Hij is al bewerkt in het bestand zelf
- * (wazig, omgekeerd en lichter getrokken), dus de browser hoeft niets te vervagen.
- * Hij staat in de layout en blijft dus gewoon doorlopen als je van pagina wisselt.
+ * De bewegende achtergrond: een kleine video met grote, trage lichtgrijze vlakken achter alles, met een laagje
+ * fijne filmkorrel erover. De video is zo zacht dat hij maar 192 pixels breed hoeft te zijn: de browser hoeft niets
+ * te vervagen. De korrel is een klein beeld dat zich herhaalt (zie backdrop.module.css).
+ * Alles staat in de layout en blijft dus gewoon doorlopen als je van pagina wisselt.
  */
 export function Backdrop() {
   const ref = useRef<HTMLVideoElement>(null);
@@ -56,5 +57,11 @@ export function Backdrop() {
   }, [page]);
 
   // Op Work zachter: daar spelen je eigen video's, en de kaarten opzij zijn half doorzichtig
-  return <video ref={ref} className={styles.backdrop} data-soft={page === "work" || undefined} muted loop playsInline disablePictureInPicture aria-hidden="true" tabIndex={-1} />;
+  const soft = page === "work" || undefined;
+  return (
+    <>
+      <video ref={ref} className={styles.backdrop} data-soft={soft} muted loop playsInline disablePictureInPicture aria-hidden="true" tabIndex={-1} />
+      <div className={styles.grain} data-soft={soft} aria-hidden="true" />
+    </>
+  );
 }
