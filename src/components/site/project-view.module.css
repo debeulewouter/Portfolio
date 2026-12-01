@@ -212,7 +212,10 @@
 /* Eén blok dat meeschaalt (--fit, gezet door project-view.tsx; gewoon 1 als alles past).
    Op een gsm rechtop en een staande tablet staan beeld en tekst onder elkaar. Past het project of een processtap
    daar niet op het scherm, dan schaalt het hele blok mee: beeld, letters en witruimte samen, zoals je een ontwerp
-   in zijn geheel verkleint. --u schaalt mee; lettergroottes hieronder krijgen * var(--fit, 1). */
+   in zijn geheel verkleint. --u schaalt mee; lettergroottes hieronder krijgen * var(--fit, 1).
+   Naast elkaar (computer, liggende tablet en gsm) schaalt het beeld niet mee met de tekst. Is de tekst daar hoger dan
+   het beeld, dan zet project-view.tsx --type een trapje lager: alleen de letters worden kleiner, voor het project
+   en zijn stappen samen. Daarom staat bij elke lettergrootte ook * var(--type, 1). */
 .intro,
 .process {
   --u: calc(var(--u-root) * var(--fit, 1));
@@ -289,7 +292,7 @@
 .title {
   margin-top: -0.16em;
   font-family: var(--font-display);
-  font-size: calc(clamp(var(--text-4xl), 4.4vw, var(--text-5xl)) * var(--fit, 1));
+  font-size: calc(clamp(var(--text-4xl), 4.4vw, var(--text-5xl)) * var(--fit, 1) * var(--type, 1));
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
 }
@@ -298,24 +301,25 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: clamp(calc(24 * var(--u)), 4.5svh, calc(48 * var(--u)));
+  /* De witruimte krimpt mee met de tekst (--type), zoals de regels zelf */
+  gap: calc(clamp(calc(24 * var(--u)), 4.5svh, calc(48 * var(--u))) * var(--type, 1));
   max-width: 65ch;   /* op een breed scherm geen eindeloos lange regels */
-  margin-top: clamp(calc(20 * var(--u)), 3.5svh, calc(40 * var(--u)));
+  margin-top: calc(clamp(calc(20 * var(--u)), 3.5svh, calc(40 * var(--u))) * var(--type, 1));
 }
 
 /* De eerste zin groot, de rest rustiger in donkergrijs */
 .story {
   display: flex;
   flex-direction: column;
-  gap: clamp(calc(12 * var(--u)), 2.2svh, calc(24 * var(--u)));
+  gap: calc(clamp(calc(12 * var(--u)), 2.2svh, calc(24 * var(--u))) * var(--type, 1));
   color: var(--text-secondary);
-  font-size: calc(var(--text-lg) * var(--fit, 1));
+  font-size: calc(var(--text-lg) * var(--fit, 1) * var(--type, 1));
   line-height: 1.5;
 }
 
 .lead {
   color: var(--foreground);
-  font-size: calc(var(--text-xl) * var(--fit, 1));
+  font-size: calc(var(--text-xl) * var(--fit, 1) * var(--type, 1));
   font-weight: 500;
   line-height: 1.3;
   text-wrap: balance;
@@ -327,7 +331,7 @@
 .info {
   display: flex;
   flex-direction: column;
-  gap: clamp(calc(12 * var(--u)), 2svh, calc(20 * var(--u)));
+  gap: calc(clamp(calc(12 * var(--u)), 2svh, calc(20 * var(--u))) * var(--type, 1));
   margin-top: auto;
   margin-bottom: calc(-4 * var(--u));
 }
@@ -341,11 +345,11 @@
 .info dt {
   flex: 0 0 3.5em;   /* alle labels even breed: zo beginnen de waarden mooi onder elkaar */
   color: var(--text-muted);
-  font-size: calc(var(--text-sm) * var(--fit, 1));
+  font-size: calc(var(--text-sm) * var(--fit, 1) * var(--type, 1));
 }
 
 .info dd {
-  font-size: calc(var(--text-base) * var(--fit, 1));
+  font-size: calc(var(--text-base) * var(--fit, 1) * var(--type, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -376,6 +380,7 @@
 }
 
 .step img {
+  align-self: center;   /* is de tekst toch hoger dan het beeld (heel kleine schermen), dan staat het beeld in het midden ernaast */
   width: 100%;
   height: auto;
   border-radius: var(--media-radius);
@@ -388,7 +393,7 @@
 .text {
   display: flex;
   flex-direction: column;
-  gap: clamp(calc(12 * var(--u)), 2.2svh, calc(24 * var(--u)));
+  gap: calc(clamp(calc(12 * var(--u)), 2.2svh, calc(24 * var(--u))) * var(--type, 1));
   max-width: 65ch;
   min-width: 0;
 }
@@ -398,19 +403,19 @@
 .text .stepTitle {
   max-width: none;
   margin-top: -0.25em;
-  font-size: calc(var(--text-xl) * var(--fit, 1));
+  font-size: calc(var(--text-xl) * var(--fit, 1) * var(--type, 1));
   line-height: 1.3;
   text-wrap: balance;
 }
 
 .stepBody {
   color: var(--text-secondary);
-  font-size: calc(var(--text-lg) * var(--fit, 1));
+  font-size: calc(var(--text-lg) * var(--fit, 1) * var(--type, 1));
   line-height: 1.5;
 }
 
 .text .info {
-  padding-top: clamp(calc(12 * var(--u)), 2.3svh, calc(24 * var(--u)));
+  padding-top: calc(clamp(calc(12 * var(--u)), 2.3svh, calc(24 * var(--u))) * var(--type, 1));
 }
 
 /* De uitleg en het lijstje van een stap komen na de titel binnen, zodra de stap in beeld schuift
@@ -566,7 +571,7 @@
 
   .title {
     margin-top: 0;
-    font-size: calc(var(--text-3xl) * var(--fit, 1));
+    font-size: calc(var(--text-3xl) * var(--fit, 1) * var(--type, 1));
   }
 
   .case {
@@ -580,11 +585,11 @@
 
   .story {
     gap: calc(12px * var(--fit, 1));
-    font-size: calc(var(--text-base) * var(--fit, 1));
+    font-size: calc(var(--text-base) * var(--fit, 1) * var(--type, 1));
   }
 
   .lead {
-    font-size: calc(var(--text-lg) * var(--fit, 1));
+    font-size: calc(var(--text-lg) * var(--fit, 1) * var(--type, 1));
     line-height: 1.35;
   }
 
@@ -613,12 +618,12 @@
 
   .text .stepTitle {
     margin-top: 0;
-    font-size: calc(var(--text-lg) * var(--fit, 1));
+    font-size: calc(var(--text-lg) * var(--fit, 1) * var(--type, 1));
     line-height: 1.35;
   }
 
   .stepBody {
-    font-size: calc(var(--text-base) * var(--fit, 1));
+    font-size: calc(var(--text-base) * var(--fit, 1) * var(--type, 1));
   }
 
   .text .info {
@@ -629,7 +634,7 @@
 /* Lage gsm (rechtop): klein genoeg om een lange titel op één regel te houden, ook op de smalste gsm */
 @media (max-width: 768px) and (max-height: 600px) and (orientation: portrait) {
   .title {
-    font-size: calc(var(--text-2xl) * var(--fit, 1));
+    font-size: calc(var(--text-2xl) * var(--fit, 1) * var(--type, 1));
   }
 }
 
@@ -659,20 +664,24 @@
     height: 20px;
   }
 
+  /* Het beeld is nooit hoger dan het scherm min twee keer de rij met het kruisje: zo blijft er boven en onder
+     evenveel wit, ook bij een vierkant beeld. */
   .intro {
-    --hero-size: min((100svh - var(--bar-room) - 2 * var(--nav-top)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * 0.45);
+    --hero-size: min((100svh - 2 * var(--bar-height)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * 0.45);
     align-content: center;
     grid-template-columns: calc(var(--hero-size) * var(--hero-scale)) minmax(0, 1fr);
     gap: 32px;
   }
 
+  /* Onderaan evenveel ruimte als de rij met het kruisje bovenaan inneemt: zo staat het project precies in het
+     midden van het scherm, met evenveel wit erboven als eronder. */
   .page {
-    padding-bottom: var(--nav-top);
+    padding-bottom: var(--bar-height);
   }
 
   .title {
     margin-top: -0.16em;
-    font-size: var(--text-2xl);
+    font-size: calc(var(--text-2xl) * var(--type, 1));
   }
 
   .case {
@@ -686,12 +695,12 @@
 
   .story {
     gap: 6px;
-    font-size: var(--text-base);
+    font-size: calc(var(--text-base) * var(--type, 1));
     line-height: 1.4;
   }
 
   .lead {
-    font-size: var(--text-lg);
+    font-size: calc(var(--text-lg) * var(--type, 1));
     line-height: 1.25;
   }
 
@@ -700,8 +709,21 @@
      dan 768px. Zonder dit vult het beeld het hele scherm en valt de tekst weg. */
   .step {
     --step-share: 0.45;
+    --step-size: min((100svh - 2 * var(--bar-height)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
     grid-template-columns: var(--step-size) minmax(0, 1fr);
     gap: 32px;
+  }
+
+  /* Gestapeld: ook een stap staat in het midden van het hele scherm, niet in het midden van wat er onder de rij met
+     het kruisje overblijft. Daarom onderaan evenveel ruimte als die rij bovenaan inneemt. */
+  .process[data-stack] .step {
+    --step-size: min((var(--stage-height) - var(--stage-top)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
+    padding-bottom: var(--stage-top);
+  }
+
+  /* Het proces begint net onder het eerste scherm: evenveel wit onder het project als onderaan de pagina */
+  .process[data-stack] {
+    padding-top: var(--bar-height);
   }
 
   .text {
@@ -710,12 +732,12 @@
 
   .text .stepTitle {
     margin-top: -0.2em;
-    font-size: var(--text-lg);
+    font-size: calc(var(--text-lg) * var(--type, 1));
     line-height: 1.25;
   }
 
   .stepBody {
-    font-size: var(--text-base);
+    font-size: calc(var(--text-base) * var(--type, 1));
     line-height: 1.4;
   }
 
@@ -737,9 +759,13 @@
   .step {
     --step-share: 0.38;
   }
+}
 
-  .stepBody {
-    font-size: var(--text-sm);
+/* Liggende tablet: de kolom naast het beeld is smal. De titel mag daar kleiner worden, zodat hij op één regel blijft
+   en de tekst niet hoger wordt dan het beeld. */
+@media (min-width: 769px) and (max-width: 1200px) and (orientation: landscape) and (min-height: 561px) {
+  .title {
+    font-size: calc(clamp(var(--text-3xl), 4.4vw, var(--text-5xl)) * var(--type, 1));
   }
 }
 

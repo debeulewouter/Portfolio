@@ -233,8 +233,8 @@ export function Work() {
           ))}
           {/* "Coming soon": ziet eruit als een kaart, maar je kunt hem niet openen */}
           <div className={styles.card} data-soon="">
-            <div className={`${styles.media} ${styles.soon}`}>More soon</div>
-            <h2 className={styles.title}>Coming soon</h2>
+            <div className={`${styles.media} ${styles.soon} piece`}>More soon</div>
+            <h2 className={`${styles.title} piece`}>Coming soon</h2>
           </div>
         </section>
         {fromServer ? <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: START }} /> : null}

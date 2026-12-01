@@ -35,6 +35,12 @@ interface ProjectViewProps {
 
 const STEP_BREATH = 16; // op een gsm: minstens zoveel wit onder het project en rond een processtap, in pixels
 const MIN_FIT = 0.75; // kleiner dan dit schaalt een blok nooit mee: daaronder worden de letters te klein
+// Naast elkaar (computer, liggende tablet en gsm): zo groot mag de tekst zijn, van groot naar klein. Past de tekst
+// niet naast het beeld, dan gaat ze een trapje omlaag. Kleiner dan het laatste trapje wordt ze nooit.
+const TYPE_LEVELS = [1, 0.95, 0.9, 0.85, 0.8];
+// Een liggende gsm begint een paar trapjes lager: daar is naast het beeld weinig plaats, en zo is de tekst
+// bij elk project even groot in plaats van bij het ene project kleiner dan bij het andere.
+const TYPE_START_LOW = 0.9;
 
 // Op een gsm en een staande tablet staan beeld en tekst onder elkaar.
 // Liggend (laag scherm) staan ze naast elkaar, zoals op de computer.
@@ -117,6 +123,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     let closingWithControl = false;
     let zoomAnimation: Animation | null = null;
     let fitFrame = 0;
+    let type = 1; // het trapje van de tekst (zie TYPE_LEVELS): hetzelfde voor het project en al zijn stappen
     let restStep = 0; // de stap waarop de pagina het laatst stilstond (0 = het project zelf)
 
     // Zet stukken van de pagina uit (of weer aan): je kunt er dan niet op klikken en komt er met de Tab toets niet op
@@ -263,20 +270,46 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       }
     }
 
-    // Zoek het grootste beeld tussen 60% en 100% waarbij fits() klopt: van groot naar klein proberen.
+    // Zoek het grootste beeld tussen smallest en 100% waarbij fits() klopt: van groot naar klein proberen.
     // Kleiner dan 60% maken we het beeld nooit. Geeft terug of het gelukt is.
-    function shrinkHero(fits: () => boolean) {
-      for (let scale = 0.98; scale >= 0.6; scale -= 0.02) {
-        intro.style.setProperty("--hero-scale", String(scale));
+    function shrinkHero(fits: () => boolean, smallest = 0.6) {
+      for (let scale = 0.98; scale >= smallest - 0.001; scale -= 0.02) {
+        intro.style.setProperty("--hero-scale", scale.toFixed(2));
         if (fits()) return true;
       }
       return false;
+    }
+
+    // Het trapje van de tekst (--type in de CSS): geldt voor het project en voor zijn stappen, zodat de letters
+    // overal even groot zijn.
+    function setType(level: number) {
+      type = level;
+      if (level === 1) view.style.removeProperty("--type");
+      else view.style.setProperty("--type", String(level));
+    }
+
+    // Naast elkaar: de tekst is nooit hoger dan het beeld. Eerst proberen we het met de gewone tekst en een iets
+    // kleiner beeld (tot 80%). Lukt dat niet, dan gaat de tekst een trapje omlaag en proberen we opnieuw:
+    // een beeld dat nog verder krimpt wordt alleen maar lager, en dan past de tekst er nog minder naast.
+    function fitIntro() {
+      const levels = TYPE_LEVELS.filter((level) => level <= type);
+      for (const level of levels) {
+        setType(level);
+        intro.style.setProperty("--hero-scale", "1");
+        if (textFits() || shrinkHero(textFits, level === levels[levels.length - 1] ? 0.6 : 0.8)) return;
+      }
+      // Lukt "niet hoger dan het beeld" ook met de kleinste tekst niet (een heel laag scherm), dan is niet scrollen
+      // genoeg: beeld en tekst staan dan samen in het midden. Lukt ook dat niet (de allerkleinste schermen), dan
+      // scrolt de pagina een klein beetje: liever dat dan nog kleinere tekst.
+      intro.style.setProperty("--hero-scale", "1");
+      if (!pageFits() && !shrinkHero(pageFits)) intro.style.setProperty("--hero-scale", "0.6");
     }
 
     function fitText() {
       intro.style.setProperty("--hero-scale", "1");
       intro.style.removeProperty("--fit");
       intro.style.minHeight = "";
+      setType(lowLandscape.matches ? TYPE_START_LOW : 1);
       if (phone.matches) {
         // Gsm rechtop en staande tablet: het project vult minstens het hele eerste scherm, zodat je eerst alleen
         // het project ziet. Het proces begint pas als je scrolt.
@@ -291,16 +324,19 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       }
       intro.style.minHeight = `${firstScreen()}px`;
 
-      // Tijdens het meten geen scrollbalk: die neemt breedte in en zou de tekst anders laten afbreken
-      page.style.overflowY = "hidden";
-      // Lukt "niet hoger dan het beeld" niet (een heel laag scherm), dan is niet scrollen genoeg.
-      // Lukt ook dat niet (de allerkleinste schermen), dan scrolt de pagina een klein beetje: liever dat dan te kleine tekst.
-      if (!textFits() && !shrinkHero(textFits)) {
-        intro.style.setProperty("--hero-scale", "1");
-        if (!pageFits() && !shrinkHero(pageFits)) intro.style.setProperty("--hero-scale", "0.6");
+      // Een project zonder proces scrolt niet. Tijdens het meten dan ook geen scrollbalk: die neemt breedte in
+      // en zou de tekst anders laten afbreken. Met een proces scrolt de pagina altijd, dus meten we zoals ze is.
+      if (process.hidden) page.style.overflowY = "hidden";
+      fitIntro();
+      const before = type;
+      pinProcess(); // pas na het passen: het project bepaalt waar het proces begint
+      // Hadden de stappen kleinere tekst nodig dan het project? Dan krijgt het project dezelfde tekst,
+      // en mag zijn beeld misschien weer groter.
+      if (type < before) {
+        fitIntro();
+        pinProcess();
       }
       page.style.overflowY = "";
-      pinProcess(); // pas na het passen: het project bepaalt waar het proces begint
     }
 
     const onResize = () => {
@@ -676,16 +712,28 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       process.style.removeProperty("--fit");
       const stack = !lessMotion && steps.length > 0 && !process.hidden;
       flag(process, "stack", stack);
+      const stageHeight = visibleHeight() - bar.offsetHeight;
+      if (stack) {
+        process.style.setProperty("--stage-top", `${bar.offsetHeight}px`);
+        // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
+        process.style.setProperty("--stage-height", `${stageHeight}px`);
+      }
+      // Naast elkaar (computer, liggende tablet en gsm): ook bij een stap is de tekst nooit hoger dan het beeld.
+      // Is ze dat bij één stap wel, dan gaat de tekst van het hele project een trapje omlaag.
+      if (!phone.matches) {
+        const textFits = () => steps.every((step) => {
+          const image = step.querySelector("img");
+          const text = step.lastElementChild as HTMLElement | null;
+          return !image || !text || text.offsetHeight <= image.offsetHeight + 1;
+        });
+        for (const level of TYPE_LEVELS) {
+          if (level > type) continue;
+          setType(level);
+          if (textFits()) break;
+        }
+      }
       if (!stack) {
         placeSnaps([]);
-        return;
-      }
-      const stageHeight = visibleHeight() - bar.offsetHeight;
-      process.style.setProperty("--stage-top", `${bar.offsetHeight}px`);
-      // Elke stap vult het hele scherm onder de rij met het kruisje (de CSS houdt wit rond het beeld)
-      process.style.setProperty("--stage-height", `${stageHeight}px`);
-      if (!phone.matches && !lowLandscape.matches) {
-        placeSnaps(steps);
         return;
       }
       // Gsm rechtop en staande tablet (beeld boven de tekst): is een stap te hoog voor het scherm (het vierkante beeld
@@ -698,7 +746,8 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
           fitBlock(process, (stageHeight - 2 * STEP_BREATH) / height, () => tallest() + 2 * STEP_BREATH <= stageHeight);
         }
       }
-      // Past elke stap (beeld en tekst samen) nu op het scherm? Zo niet, dan niet stapelen.
+      // Past elke stap (beeld en tekst samen) nu op het scherm? Zo niet, dan niet stapelen:
+      // de stappen staan dan gewoon onder elkaar en je scrolt erdoor, zodat er nooit tekst onder het scherm verdwijnt.
       const fits = steps.every((step) => Math.max(stepHeight(step), step.offsetHeight) <= stageHeight + 1);
       if (!fits) {
         flag(process, "stack", false);

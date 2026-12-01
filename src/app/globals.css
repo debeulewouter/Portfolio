@@ -123,13 +123,34 @@ body[data-project-open] {
 }
 
 /* De stukken van een pagina komen één voor één in beeld: één rustige opbouw per pagina.
-   --piece is de plaats in de rij. Na afloop blijft er niets van de animatie over. */
+   --piece is de plaats in de rij. Na afloop blijft er niets van de animatie over.
+   De getallen (80ms wachten, 80ms tussen twee stukken, de duur van Arc) zijn de gewone waarden.
+   Na de intro gelden tragere: die staan hieronder bij data-from-intro. */
 @media (prefers-reduced-motion: no-preference) {
   .piece {
     animation:
-      piece-rise var(--duration-spring) var(--ease-enter) backwards,
-      piece-fade var(--duration-considered) var(--ease-standard) backwards;
-    animation-delay: calc(var(--piece-wait, 80ms) + var(--piece, 0) * 80ms);
+      piece-rise var(--piece-rise-time, var(--duration-spring)) var(--ease-enter) backwards,
+      piece-fade var(--piece-fade-time, var(--duration-considered)) var(--piece-fade-ease, var(--ease-standard)) backwards;
+    animation-delay: calc(var(--piece-wait, 80ms) + var(--piece, 0) * var(--piece-step, 80ms));
+  }
+
+  /* Na de intro (intro.tsx zet dan data-from-intro op de pagina) bouwt Work zich trager op dan na een gewone klik.
+     De intro is traag en rustig: valt de pagina er in het gewone tempo achteraan, dan voelt dat als een sprong.
+     Eerst vaagt het menu in op het lege scherm: het begint na 0,3 seconde en doet er 2,6 seconden over, met een
+     gelijkmatige curve die traag begint en traag eindigt. Terwijl dat nog bezig is, beginnen de kaarten, later en
+     trager dan anders. De getallen staan op de pagina zelf (main): zo opent een project daarna in het gewone tempo. */
+  html[data-from-intro] .site-header {
+    animation-duration: 2.6s;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+    animation-delay: 0.3s;
+  }
+
+  html[data-from-intro] main {
+    --piece-wait: 1.3s;        /* zo lang na het laden start het eerste stuk: het menu is dan ongeveer half zichtbaar */
+    --piece-step: 0.45s;       /* tijd tussen twee stukken */
+    --piece-rise-time: 2.2s;   /* zo lang doet elk stuk erover */
+    --piece-fade-time: 2.2s;
+    --piece-fade-ease: cubic-bezier(0.4, 0, 0.2, 1);   /* zachte start, geen plotse sprong */
   }
 }
 
