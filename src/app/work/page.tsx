@@ -6,7 +6,8 @@ import { projects } from "@/lib/projects";
 export const metadata: Metadata = {
   title: "Work",
   description: "Work by Wouter De Beule, a motion designer based in Antwerp, focused on 3D animation and real-time visuals.",
-  alternates: { canonical: "/work.html" },
+  // Dezelfde pagina als het gewone adres van de site: voor Google telt dat ene adres
+  alternates: { canonical: "/" },
   openGraph: { url: "/work.html", title: "Work · Wouter De Beule" },
 };
 

@@ -32,30 +32,27 @@
   line-height: var(--leading-display);
 }
 
-/* Het adres zelf staat precies in het midden van de pagina, onder de kop. De kopieerknop hangt er rechts naast
-   en telt niet mee voor het centreren (.copy hieronder). max-width houdt aan beide kanten plaats vrij voor de knop,
-   zodat die ook op de smalste gsm binnen de marge blijft. */
+/* Het adres en het kopieerteken staan samen in het midden van de pagina, onder de kop.
+   De knop van Arc is groter dan het teken dat je ziet (een onzichtbaar vlak om op te tikken). .copy trekt dat
+   onzichtbare stuk rechts er weer af: anders telt het mee voor het centreren en staat alles een haar te ver naar links. */
 .mailRow {
-  --copy-room: calc(var(--control-height-sm) + var(--space-2));
-  position: relative;
-  max-width: calc(100% - 2 * var(--copy-room));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 100%;
   min-width: 0;
 }
 
 .copy {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 100%;
   display: flex;
-  align-items: center;
-  padding-left: var(--space-2);
+  flex: none;
+  margin-right: calc((var(--control-height-sm) - 16px) / -2);   /* 16px is het teken zelf */
 }
 
 /* De lijn net onder de staartjes van j en g, en zonder onderbrekingen.
    Anders blijft er tussen @ en g een los stukje lijn over dat op een punt lijkt. */
 .mail {
-  display: block;
   min-width: 0;
   font-size: clamp(var(--text-base), 4.4vw, var(--text-2xl));
   font-weight: 500;
@@ -111,13 +108,6 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: 1.5;
-}
-
-/* De smalste gsm: het adres iets kleiner, zodat het met de knop ernaast op één regel blijft */
-@media (max-width: 359px) {
-  .mail {
-    font-size: 4.1vw;
-  }
 }
 
 /* Liggende gsm of laag venster: alles compacter, zodat de hele pagina op het scherm past zonder scrollen

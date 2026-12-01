@@ -191,8 +191,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .dots {
-    animation: dots-in var(--piece-fade-time, var(--duration-considered)) var(--piece-fade-ease, var(--ease-standard)) backwards;
-    animation-delay: calc(var(--piece-wait, 80ms) + 4 * var(--piece-step, 80ms));
+    animation: dots-in var(--duration-considered) var(--ease-standard) backwards;
+    animation-delay: calc(var(--piece-wait, 80ms) + 4 * 80ms);
   }
 }
 
