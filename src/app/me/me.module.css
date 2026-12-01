@@ -148,12 +148,14 @@
     gap: var(--space-3);
   }
 
+  /* De tekst krimpt mee met het scherm (hoogte en breedte), zodat ze ook op de kleinste liggende gsm
+     onder het menu en boven de onderrand blijft */
   .title {
-    font-size: var(--text-2xl);
+    font-size: clamp(var(--text-lg), 8svh, var(--text-2xl));
   }
 
   .intro {
-    font-size: var(--text-base);
+    font-size: clamp(var(--text-xs), min(4.6svh, 2.3vw), var(--text-base));
     line-height: 1.45;
   }
 }

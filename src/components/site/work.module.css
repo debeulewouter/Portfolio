@@ -191,8 +191,16 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .dots {
-    animation: piece-fade var(--duration-considered) var(--ease-standard) backwards;
+    animation: dots-in var(--duration-considered) var(--ease-standard) backwards;
     animation-delay: calc(var(--piece-wait, 80ms) + 4 * 80ms);
+  }
+}
+
+/* Staat hier en niet in globals.css: een animatie uit een ander bestand vindt dit bestand niet terug,
+   en dan stonden de bolletjes er meteen in plaats van als laatste in te vagen. */
+@keyframes dots-in {
+  from {
+    opacity: 0;
   }
 }
 

@@ -2,7 +2,7 @@
 //
 // Safari (en dus elke iPhone) bewaart video's niet zoals beelden of scripts: bij elk bezoek downloadt hij ze opnieuw,
 // en zolang dat duurt zie je een stilstaand beeld. Daarom bewaart de site ze zelf, in de opslag van de browser:
-//   - op de intro, Me en Contact wordt de video van het nieuwste project op de achtergrond opgehaald en bewaard,
+//   - op Me en Contact wordt de video van het nieuwste project op de achtergrond opgehaald en bewaard,
 //     in stukken van 2 MB. Ga je intussen naar een andere pagina, dan gaat het verder waar het stopte;
 //   - Work en de achtergrond vragen eerst hier of een video al volledig bewaard is. Zo ja, dan speelt hij van de schijf
 //     en begint hij meteen. Zo nee, dan komt hij van het internet.

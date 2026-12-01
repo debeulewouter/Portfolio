@@ -32,6 +32,9 @@
   line-height: var(--leading-display);
 }
 
+/* Het adres en het kopieerteken staan samen in het midden van de pagina, onder de kop.
+   De knop van Arc is groter dan het teken dat je ziet (een onzichtbaar vlak om op te tikken). .copy trekt dat
+   onzichtbare stuk rechts er weer af: anders telt het mee voor het centreren en staat alles een haar te ver naar links. */
 .mailRow {
   display: flex;
   align-items: center;
@@ -39,6 +42,12 @@
   gap: var(--space-2);
   max-width: 100%;
   min-width: 0;
+}
+
+.copy {
+  display: flex;
+  flex: none;
+  margin-right: calc((var(--control-height-sm) - 16px) / -2);   /* 16px is het teken zelf */
 }
 
 /* De lijn net onder de staartjes van j en g, en zonder onderbrekingen.
@@ -101,6 +110,8 @@
   line-height: 1.5;
 }
 
+/* Liggende gsm of laag venster: alles compacter, zodat de hele pagina op het scherm past zonder scrollen
+   en er onderaan evenveel wit blijft als boven het menu */
 @media (max-height: 560px) and (orientation: landscape) {
   .head {
     gap: var(--space-2);
@@ -110,8 +121,30 @@
     font-size: min(var(--text-3xl), 12svh);
   }
 
+  .mail {
+    font-size: var(--text-xl);
+  }
+
+  /* Locatie en beschikbaarheid naast elkaar op één regel, met een punt ertussen */
+  .footer {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 0 var(--space-3);
+  }
+
   .socials {
+    flex: 0 0 100%;
+    justify-content: center;
     margin-bottom: 0;
+  }
+
+  .socials a {
+    min-height: var(--control-height-md);
+  }
+
+  .meta + .meta::before {
+    margin-right: var(--space-3);
+    content: "·";
   }
 }
 

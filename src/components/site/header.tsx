@@ -13,7 +13,6 @@ const items = navigation.map((item) => ({ ...item }));
  * Het menu: de site-header van Arc, met de drie pagina's in het midden. De naam links toont deze site niet
  * (zie header.module.css).
  * Ook op een gsm blijven de drie links zichtbaar: de menuknop van Arc gebruikt deze site niet.
- * Op de intro is er geen menu.
  */
 export function Header() {
   const router = useRouter();
@@ -24,8 +23,6 @@ export function Header() {
     navigation.forEach((item) => router.prefetch(item.href));
   }, [router]);
 
-  if (page === "intro") return null;
-
   // Arc maakt gewone links. Een klik wisselt hier van pagina zonder alles opnieuw te laden: zo loopt de
   // achtergrond gewoon door. Cmd-klik en dergelijke (nieuw tabblad) volgen de link zoals altijd.
   const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
@@ -34,6 +31,9 @@ export function Header() {
     const href = link?.getAttribute("href");
     if (!href || !href.startsWith("/")) return;
     event.preventDefault();
+    // Sta je al op die pagina (bv. op Work via het gewone adres van de site)? Dan gebeurt er niets,
+    // in plaats van dat de pagina zich opnieuw opbouwt.
+    if (pageOf(href) === page) return;
     router.push(href);
   };
 

@@ -19,10 +19,13 @@ export default function Contact() {
       <section className={styles.contact}>
         <div className={styles.head}>
           <TextReveal as="h1" text="Let’s work together" delay={0.08} className={styles.title} />
-          {/* Het adres opent je mailprogramma. Wie dat niet gebruikt, kopieert het met de knop van Arc ernaast. */}
+          {/* Het adres opent je mailprogramma. Wie dat niet gebruikt, kopieert het met de knop van Arc ernaast.
+              Adres en kopieerteken staan samen in het midden (zie .copy in contact.module.css). */}
           <div className={`${styles.mailRow} piece`} style={piece(3)}>
             <a className={styles.mail} href={`mailto:${MAIL}`}>{MAIL}</a>
-            <CopyButton value={MAIL} label="Copy email address" iconOnly variant="plain" />
+            <span className={styles.copy}>
+              <CopyButton value={MAIL} label="Copy email address" iconOnly variant="plain" />
+            </span>
           </div>
         </div>
 
