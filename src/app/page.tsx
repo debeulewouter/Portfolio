@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { preload } from "react-dom";
 import { Work } from "@/components/site/work";
 import { projects } from "@/lib/projects";
+import { StructuredData } from "@/components/site/structured-data";
+import { siteData } from "@/lib/site";
 
+// Titel, tekst en deelkaartje van de startpagina staan in layout.tsx: dit is het gewone adres van de site.
 export const metadata: Metadata = {
-  description: "Work by Wouter De Beule, a motion designer based in Antwerp, focused on 3D animation and real-time visuals.",
   alternates: { canonical: "/" },
-  openGraph: { url: "/", title: "Wouter De Beule · Portfolio" },
 };
 
 // Home is Work: wie debeulewouter.com opent, ziet meteen de projecten. Er is geen intro meer.
@@ -16,5 +17,11 @@ export default function Home() {
   const newest = projects[projects.length - 1];
   if (newest) preload(newest.video.poster, { as: "image", fetchPriority: "high" });
 
-  return <Work />;
+  return (
+    <>
+      {/* Voor Google: de naam van de site en wie erachter zit. Dit moet op de startpagina staan. */}
+      <StructuredData data={siteData} />
+      <Work />
+    </>
+  );
 }

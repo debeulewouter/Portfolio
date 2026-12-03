@@ -1,0 +1,5 @@
+# Zoekmachines mogen de hele site lezen. De sitemap vertelt hen welke pagina's er zijn.
+User-agent: *
+Allow: /
+
+Sitemap: https://debeulewouter.com/sitemap.xml

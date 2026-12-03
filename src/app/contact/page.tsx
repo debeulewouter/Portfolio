@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { TextReveal } from "@/components/arc/text-reveal/text-reveal";
 import { CopyButton } from "@/components/arc/copy-button/copy-button";
+import { INSTAGRAM, LINKEDIN, share } from "@/lib/site";
 import styles from "./contact.module.css";
+
+const description = "Get in touch with Wouter De Beule, a motion designer based in Antwerp. Open to freelance work.";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Get in touch with Wouter De Beule, a motion designer based in Antwerp. Open to internships and freelance work.",
-  alternates: { canonical: "/contact.html" },
-  openGraph: { url: "/contact.html", title: "Contact · Wouter De Beule", description: "Open to internships and freelance work." },
+  description,
+  alternates: { canonical: "/contact" },
+  openGraph: share("/contact", "Contact · Wouter De Beule", description),
 };
 
 const MAIL = "contact@debeulewouter.com";
@@ -32,8 +35,8 @@ export default function Contact() {
         <footer className={styles.footer}>
           {/* Je profielen. target="_blank" opent ze in een nieuw tabblad, zo blijft je portfolio open. */}
           <p className={`${styles.socials} piece`} style={piece(5)}>
-            <a href="https://www.instagram.com/debeulewouter/" target="_blank" rel="noopener">Instagram</a>
-            <a href="https://www.linkedin.com/in/wouter-de-beule-013489438/" target="_blank" rel="noopener">LinkedIn</a>
+            <a href={INSTAGRAM} target="_blank" rel="noopener">Instagram</a>
+            <a href={LINKEDIN} target="_blank" rel="noopener">LinkedIn</a>
           </p>
           <p className={`${styles.meta} piece`} style={piece(6)}>Antwerp, Belgium</p>
           <p className={`${styles.meta} piece`} style={piece(7)}>Open to internships and freelance work</p>
