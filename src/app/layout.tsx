@@ -24,6 +24,8 @@ export const metadata: Metadata = {
   authors: [{ name: NAME, url: SITE }],
   openGraph: share("/", title, description),
   twitter: { card: "summary_large_image" },
+  // Klikt iemand door naar Instagram of LinkedIn, dan ziet die site alleen dat de bezoeker van debeulewouter.com komt, niet van welke pagina.
+  referrer: "strict-origin-when-cross-origin",
   // Bewijs voor Google Search Console dat deze site van jou is. Laat dit staan: zonder dit verlies je de toegang daar.
   verification: { google: "NzAsMbNBJ1QkLaqTabITk3KvWR8EtTfzunTGxrr4K6o" },
 };
