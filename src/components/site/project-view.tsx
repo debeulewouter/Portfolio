@@ -398,7 +398,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       document.body.toggleAttribute("data-project-open", true);
       setInert(behind(), true);
       // Een stap in de geschiedenis van de browser: zo sluit de terugknop het project.
-      // Zonder adres erbij: de link in de adresbalk blijft dezelfde en Umami telt geen extra bezoek.
+      // Zonder adres erbij: de link in de adresbalk blijft dezelfde.
       if (addHistory) history.pushState({ project: true, projectIndex: index }, "");
       closeRef.current?.focus({ preventScroll: true });
 
