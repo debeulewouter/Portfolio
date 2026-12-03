@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { preload } from "react-dom";
 import { Work } from "@/components/site/work";
 import { projects } from "@/lib/projects";
+import { share } from "@/lib/site";
+
+const description = "Portfolio of Wouter De Beule, a motion designer based in Antwerp. 3D animation and real-time visuals made with Cinema 4D, Unreal Engine and After Effects.";
 
 export const metadata: Metadata = {
   title: "Work",
-  description: "Work by Wouter De Beule, a motion designer based in Antwerp, focused on 3D animation and real-time visuals.",
+  description,
   // Dezelfde pagina als het gewone adres van de site: voor Google telt dat ene adres
   alternates: { canonical: "/" },
-  openGraph: { url: "/work.html", title: "Work · Wouter De Beule" },
+  openGraph: share("/", "Work · Wouter De Beule", description),
 };
 
 export default function WorkPage() {

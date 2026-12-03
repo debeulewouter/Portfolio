@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- De pagina's van de site, voor zoekmachines. Komt er een pagina bij? Zet haar adres hier ook. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://debeulewouter.com/</loc></url>
+  <url><loc>https://debeulewouter.com/me</loc></url>
+  <url><loc>https://debeulewouter.com/contact</loc></url>
+</urlset>

@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 import { TextReveal } from "@/components/arc/text-reveal/text-reveal";
+import { StructuredData } from "@/components/site/structured-data";
+import { profileData, share } from "@/lib/site";
 import styles from "./me.module.css";
 
+const description = "Wouter De Beule is a motion designer studying Graphic and Digital Media at Artesis Plantijn Hogeschool in Antwerp. Visuals that feel alive and tell a story.";
+
+// In Google heet deze pagina "About": "Me" zegt daar te weinig. In je menu blijft ze gewoon Me.
 export const metadata: Metadata = {
-  title: "Me",
-  description: "About Wouter De Beule, a motion designer based in Antwerp, focused on 3D animation and real-time visuals.",
-  alternates: { canonical: "/me.html" },
-  openGraph: { url: "/me.html", title: "Me · Wouter De Beule" },
+  title: "About",
+  description,
+  alternates: { canonical: "/me" },
+  openGraph: share("/me", "About · Wouter De Beule", description),
 };
 
 export default function Me() {
   return (
     <main className={styles.page}>
+      <StructuredData data={profileData} />
       <section className={styles.me}>
         {/* Je foto. width en height = de echte maat, zo houdt de browser meteen plaats vrij en springt de tekst
             niet weg terwijl de foto laadt. Twee versies: de browser neemt de lichte (AVIF, 40 KB) als hij die kent,

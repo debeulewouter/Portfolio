@@ -5,21 +5,25 @@ import "@/components/arc/foundation.css";
 import "./globals.css";
 import { Backdrop } from "@/components/site/backdrop";
 import { Header } from "@/components/site/header";
+import { NAME, SITE, share } from "@/lib/site";
 
 // De lettertypes staan in je eigen map (src/fonts): geen wachten op een andere server.
 // Arc gebruikt Geist voor grote koppen en Inter voor al de rest.
 const inter = localFont({ src: "../fonts/inter-latin.woff2", variable: "--font-inter", weight: "400 600", display: "swap" });
 const geist = localFont({ src: "../fonts/geist-medium-latin.woff2", variable: "--font-geist", weight: "500", display: "swap" });
 
-const description = "Motion designer based in Antwerp, focused on 3D animation and real-time visuals.";
+const title = "Wouter De Beule · Motion designer";
+const description = "Portfolio of Wouter De Beule, a motion designer based in Antwerp. 3D animation and real-time visuals made with Cinema 4D, Unreal Engine and After Effects.";
 
-// De tekst die Google onder je naam toont, en het kaartje dat verschijnt als iemand je link deelt
-// (WhatsApp, LinkedIn, iMessage). Elke pagina vult zijn eigen titel en adres in (zie page.tsx per pagina).
+// De titel (blauwe link) en de tekst die Google eronder toont, en het kaartje dat verschijnt als iemand je link deelt
+// (WhatsApp, LinkedIn, iMessage). Elke pagina vult zijn eigen titel, tekst en adres in (zie page.tsx per pagina).
 export const metadata: Metadata = {
-  metadataBase: new URL("https://debeulewouter.com"),
-  title: { default: "Wouter De Beule · Portfolio", template: "%s · Wouter De Beule" },
-  description: `Portfolio of Wouter De Beule, a motion designer based in Antwerp, focused on 3D animation and real-time visuals.`,
-  openGraph: { type: "website", description, images: ["/images/project-02.jpg"] },
+  metadataBase: new URL(SITE),
+  title: { default: title, template: `%s · ${NAME}` },
+  description,
+  applicationName: NAME,
+  authors: [{ name: NAME, url: SITE }],
+  openGraph: share("/", title, description),
   twitter: { card: "summary_large_image" },
 };
 
