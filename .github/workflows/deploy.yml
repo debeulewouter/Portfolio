@@ -1,5 +1,10 @@
 # Bouwt de site en zet ze online op GitHub Pages, telkens er iets op main verandert.
 # Vereist: Settings > Pages > Source = "GitHub Actions".
+#
+# Veiligheid:
+#   - elke stap van buitenaf (uses:) staat vast op één exacte versie (de lange code). Zo kan niemand
+#     achteraf andere code onder dezelfde naam schuiven. Dependabot stelt nieuwe versies voor (.github/dependabot.yml);
+#   - elk onderdeel krijgt alleen de rechten die het nodig heeft: bouwen mag alleen lezen, alleen publiceren mag naar Pages schrijven.
 name: Deploy site
 
 on:
@@ -7,10 +12,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Standaard geen enkel recht: elk onderdeel hieronder vraagt zelf wat het nodig heeft
+permissions: {}
 
 concurrency:
   group: pages
@@ -19,24 +22,31 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # de toegangssleutel blijft niet in de map staan
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: out
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

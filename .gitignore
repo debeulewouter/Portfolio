@@ -12,3 +12,9 @@ node_modules/
 out/
 next-env.d.ts
 *.tsbuildinfo
+
+# Bestanden met wachtwoorden of sleutels: die mogen nooit online komen
+.env
+.env.*
+*.pem
+*.key

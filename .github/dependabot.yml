@@ -1,0 +1,24 @@
+# Dependabot kijkt elke maand of er nieuwe versies zijn van wat de site gebruikt, en stelt ze voor in één pull request per soort.
+# Zit er een beveiligingslek in een pakket, dan komt er meteen een aparte pull request
+# (zet daarvoor "Dependabot security updates" aan in Settings > Advanced Security).
+version: 2
+updates:
+  # De pakketten van de site zelf (Next, React, Motion ...)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      pakketten:
+        patterns: ["*"]
+
+  # De stappen in .github/workflows/deploy.yml
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ["*"]
