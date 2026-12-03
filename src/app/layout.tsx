@@ -25,6 +25,8 @@ export const metadata: Metadata = {
   authors: [{ name: NAME, url: SITE }],
   openGraph: share("/", title, description),
   twitter: { card: "summary_large_image" },
+  // Bewijs voor Google Search Console dat deze site van jou is. Laat dit staan: zonder dit verlies je de toegang daar.
+  verification: { google: "NzAsMbNBJ1QkLaqTabITk3KvWR8EtTfzunTGxrr4K6o" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
