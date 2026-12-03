@@ -4,7 +4,7 @@ import { CopyButton } from "@/components/arc/copy-button/copy-button";
 import { INSTAGRAM, LINKEDIN, share } from "@/lib/site";
 import styles from "./contact.module.css";
 
-const description = "Get in touch with Wouter De Beule, a motion designer based in Antwerp. Open to internships and freelance work.";
+const description = "Get in touch with Wouter De Beule, a motion designer based in Antwerp. Open to freelance work.";
 
 export const metadata: Metadata = {
   title: "Contact",

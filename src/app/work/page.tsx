@@ -4,7 +4,7 @@ import { Work } from "@/components/site/work";
 import { projects } from "@/lib/projects";
 import { share } from "@/lib/site";
 
-const description = "Portfolio of Wouter De Beule, a motion designer based in Antwerp. 3D animation and real-time visuals made with Cinema 4D, Unreal Engine and After Effects.";
+const description = "Portfolio of Wouter De Beule, a motion designer based in Antwerp, focused on 3D animation, motion graphics and real-time visuals.";
 
 export const metadata: Metadata = {
   title: "Work",

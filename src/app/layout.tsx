@@ -13,7 +13,7 @@ const inter = localFont({ src: "../fonts/inter-latin.woff2", variable: "--font-i
 const geist = localFont({ src: "../fonts/geist-medium-latin.woff2", variable: "--font-geist", weight: "500", display: "swap" });
 
 const title = "Wouter De Beule · Motion designer";
-const description = "Portfolio of Wouter De Beule, a motion designer based in Antwerp. 3D animation and real-time visuals made with Cinema 4D, Unreal Engine and After Effects.";
+const description = "Portfolio of Wouter De Beule, a motion designer based in Antwerp, focused on 3D animation, motion graphics and real-time visuals.";
 
 // De titel (blauwe link) en de tekst die Google eronder toont, en het kaartje dat verschijnt als iemand je link deelt
 // (WhatsApp, LinkedIn, iMessage). Elke pagina vult zijn eigen titel, tekst en adres in (zie page.tsx per pagina).

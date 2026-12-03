@@ -31,7 +31,7 @@ const person = {
   jobTitle: ROLE,
   description: "Motion designer based in Antwerp, focused on 3D animation and real-time visuals.",
   address: { "@type": "PostalAddress", addressLocality: "Antwerp", addressCountry: "BE" },
-  knowsAbout: ["Motion design", "3D animation", "Real-time visuals", "Cinema 4D", "Unreal Engine", "After Effects"],
+  knowsAbout: ["Motion design", "3D animation", "Motion graphics", "Real-time visuals"],
   sameAs: [INSTAGRAM, LINKEDIN],
 };
 
