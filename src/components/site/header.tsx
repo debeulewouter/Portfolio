@@ -10,7 +10,7 @@ import styles from "./header.module.css";
 const items = navigation.map((item) => ({ ...item }));
 
 /**
- * Het menu: de site-header van Arc, met de drie pagina's in het midden. De naam links toont deze site niet
+ * Het menu: de site-header van Arc, met de drie pagina's in het midden en je naam linksboven
  * (zie header.module.css).
  * Ook op een gsm blijven de drie links zichtbaar: de menuknop van Arc gebruikt deze site niet.
  */
@@ -32,8 +32,8 @@ export function Header() {
     if (!href || !href.startsWith("/")) return;
     event.preventDefault();
     // Sta je al op die pagina (bv. op Work via het gewone adres van de site)? Dan gebeurt er niets,
-    // in plaats van dat de pagina zich opnieuw opbouwt.
-    if (pageOf(href) === page) return;
+    // in plaats van dat de pagina zich opnieuw opbouwt. Op een pagina die niet bestaat (404) werkt elke link.
+    if (page && pageOf(href) === page) return;
     router.push(href);
   };
 
@@ -44,7 +44,7 @@ export function Header() {
         label="Main"
         brand={{ name: "Wouter De Beule", href: "/work", mark: <></> }}
         items={items}
-        current={page}
+        current={page ?? undefined}
         secondaryAction={null}
         primaryAction={null}
         sticky={false}

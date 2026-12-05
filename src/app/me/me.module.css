@@ -63,6 +63,32 @@
   line-height: 1.5;
 }
 
+/* Dezelfde onderlijnde link als het mailadres op Contact */
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-lg);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .links a:hover {
+    text-decoration-color: var(--foreground);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .links a {
+    transition: none;
+  }
+}
+
 /* Kleinere computerschermen en tablets: minder ruimte tussen foto en tekst, en iets kleinere tekst,
    zodat de tekst niet hoger wordt dan de foto */
 @media (min-width: 769px) and (max-width: 1200px) {
@@ -157,6 +183,11 @@
   .intro {
     font-size: clamp(var(--text-xs), min(4.6svh, 2.3vw), var(--text-base));
     line-height: 1.45;
+  }
+
+  .links a {
+    min-height: 36px;
+    font-size: clamp(var(--text-xs), min(4.6svh, 2.3vw), var(--text-base));
   }
 }
 

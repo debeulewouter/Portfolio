@@ -160,10 +160,11 @@ body[data-project-open] {
   }
 }
 
-/* Lage schermen: een gsm die je liggend houdt, of een laag browservenster */
+/* Lage schermen: een gsm die je liggend houdt, of een laag browservenster. De marge groeit mee met de breedte:
+   32 px op een kleine liggende gsm, ruimer op een breed maar laag venster (geen gsm-marges op een computer). */
 @media (max-height: 560px) and (orientation: landscape) {
   :root {
-    --margin: 32px;
+    --margin: max(32px, 5vw);
     --nav-top: 20px;
     --content-top: 16px;
   }

@@ -4,7 +4,7 @@ import { CopyButton } from "@/components/arc/copy-button/copy-button";
 import { INSTAGRAM, LINKEDIN, share } from "@/lib/site";
 import styles from "./contact.module.css";
 
-const description = "Get in touch with Wouter De Beule, a motion designer based in Antwerp. Open to freelance work.";
+const description = "Get in touch with Wouter De Beule, a motion designer based in Antwerp. Open to internships and freelance work.";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -30,6 +30,8 @@ export default function Contact() {
               <CopyButton value={MAIL} label="Copy email address" iconOnly variant="plain" />
             </span>
           </div>
+          {/* Waar een studio naar zoekt: staat direct onder je adres, niet als kleinste regel onderaan */}
+          <p className={`${styles.availability} piece`} style={piece(4)}>Open to internships and freelance work</p>
         </div>
 
         <footer className={styles.footer}>
@@ -39,7 +41,6 @@ export default function Contact() {
             <a href={LINKEDIN} target="_blank" rel="noopener">LinkedIn</a>
           </p>
           <p className={`${styles.meta} piece`} style={piece(6)}>Antwerp, Belgium</p>
-          <p className={`${styles.meta} piece`} style={piece(7)}>Open to internships and freelance work</p>
         </footer>
       </section>
     </main>

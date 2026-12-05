@@ -1,0 +1,72 @@
+/* De 404: zoals Contact één zin in het midden van wat onder het menu overblijft, met een link terug naar Work.
+   De pagina vult het scherm en scrolt nooit, ook niet op een liggende gsm. */
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--content-top) var(--margin) var(--nav-top);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: min(var(--space-6), 3svh);
+  margin-block: auto;
+  text-align: center;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(var(--text-3xl), 6vw, min(var(--text-5xl), 13svh));
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+
+.text {
+  max-width: 40ch;
+  color: var(--text-secondary);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+/* Dezelfde onderlijnde link als het mailadres op Contact */
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-lg);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover {
+    text-decoration-color: var(--foreground);
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .head {
+    gap: var(--space-2);
+  }
+
+  .title {
+    font-size: min(var(--text-3xl), 12svh);
+  }
+
+  .text,
+  .back {
+    font-size: var(--text-base);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back {
+    transition: none;
+  }
+}

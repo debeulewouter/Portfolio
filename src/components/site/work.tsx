@@ -5,26 +5,29 @@
 // Het scrollen zelf doet de browser (scroll-snap in de CSS). Dat voelt het meest natuurlijk,
 // met je trackpad op een laptop en met je vinger op een telefoon.
 //
-// De volgorde komt uit lib/projects.tsx (van oud naar nieuw) met "Coming soon" als laatste.
-// De pagina start op het nieuwste project: oudere staan links ervan, "Coming soon" rechts.
+// De volgorde komt uit lib/projects.tsx (van oud naar nieuw).
+// De pagina start op het nieuwste project: oudere staan links ervan.
 //
 // Verder doet dit bestand:
 //   - de kaart in het midden is groot, de buren worden kleiner en vager (dat doet de CSS zelf tijdens het
 //     scrollen, zie .card in work.module.css; hier springen we alleen bij als je browser dat nog niet kan);
 //   - de bolletjes tonen welke kaart in het midden staat;
-//   - de bolletjes en de pijltjestoetsen schuiven naar een andere kaart;
-//   - met de muis kun je de carrousel slepen.
+//   - de bolletjes, de pijltjestoetsen en het muiswiel schuiven naar een andere kaart;
+//   - met de muis kun je de carrousel slepen;
+//   - alleen de video van de kaart in het midden speelt: de buren tonen hun eerste beeld. Zo haalt de pagina bij het
+//     laden geen films op die je (nog) niet bekijkt.
 // Klik je op een project, dan opent de projectpagina (components/site/project-view.tsx).
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, Ref } from "react";
 import { ProjectView } from "@/components/site/project-view";
 import type { ProjectViewHandle } from "@/components/site/project-view";
-import { cardVideoState, playCardVideo } from "@/lib/card-videos";
+import { cardVideoState, isActiveCard, playCardVideo, setActiveCard } from "@/lib/card-videos";
 import { projects } from "@/lib/projects";
 import type { Project } from "@/lib/projects";
 import { localUrl, pickSource } from "@/lib/video-store";
 import styles from "./work.module.css";
+import { wheelGesture } from "./wheel-gesture";
 
 // Een video van het internet begint pas te laden als er een stuk van de kaart in beeld is (15%), niet bij
 // een smal randje. Staat de video al op het toestel, of speelde hij al eens, dan begint hij meteen.
@@ -86,6 +89,35 @@ export function Work() {
       cards[Math.max(0, Math.min(index, cards.length - 1))]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     };
 
+    // Alleen de video van de kaart in het midden speelt. Staat er een project open, dan speelt hier niets:
+    // de video van dat project speelt in de projectpagina (zie project-view.tsx).
+    let playing = -1;
+    const syncVideos = () => {
+      if (playing === activeIndex) return;
+      playing = activeIndex;
+      setActiveCard(activeIndex);
+      if (document.body.hasAttribute("data-project-open")) return;
+      cards.forEach((card, index) => {
+        const video = card.querySelector<HTMLVideoElement>("[data-card-media] video");
+        if (!video) return;
+        if (index === activeIndex && cardVideoState(video).visible) playCardVideo(video);
+        else video.pause();
+      });
+    };
+
+    // Eén Tab-stop voor de hele carrousel: de kaart in het midden. De pijltjes kiezen een andere kaart.
+    // Stond de focus op een kaart, dan schuift ze mee naar de nieuwe kaart in het midden.
+    const syncFocus = () => {
+      cards.forEach((card, index) => {
+        const opener = card.querySelector<HTMLElement>("[data-card-open]");
+        if (!opener) return;
+        opener.tabIndex = index === activeIndex ? 0 : -1;
+        if (index === activeIndex && document.activeElement?.hasAttribute("data-card-open") && document.activeElement !== opener) {
+          opener.focus({ preventScroll: true });
+        }
+      });
+    };
+
     // Kaarten schalen en het actieve bolletje kiezen
     function update() {
       frame = 0;
@@ -99,17 +131,19 @@ export function Work() {
           activeIndex = index;
         }
       });
-      // Oudere browser: dan schalen we hier, alleen de kaarten rond het midden. 0 is in het midden, 1 is één kaart verder.
+      // Oudere browser: dan zetten we hier --focus (zie work.module.css), alleen voor de kaarten rond het midden.
+      // 1 is in het midden, 0 is één kaart verder.
       if (!cssScales) {
         for (let index = activeIndex - 3; index <= activeIndex + 3; index++) {
           const card = cards[index];
           if (!card) continue;
           const distance = Math.min(Math.abs(centers[index]! - center) / cardWidth, 1);
-          card.style.scale = String(1 - 0.1 * distance);
-          card.style.opacity = String(1 - 0.6 * distance);
+          card.style.setProperty("--focus", String(1 - distance));
         }
       }
       showDot.current?.(activeIndex);
+      syncFocus();
+      syncVideos();
     }
 
     // Maximaal één update per beeldje van het scherm
@@ -125,13 +159,39 @@ export function Work() {
     measure();
     centerOn(activeIndex);
 
-    // Pijltjestoetsen, behalve als een project open staat: dat heeft zijn eigen toetsen
+    // Pijltjestoetsen, behalve als een project open staat (dat heeft zijn eigen toetsen) en behalve in het menu:
+    // daar kiezen de pijltjes al een link, en dan mag de carrousel niet ook nog verschuiven.
     const onKey = (event: KeyboardEvent) => {
-      if (document.body.hasAttribute("data-project-open") || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (document.body.hasAttribute("data-project-open") || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if ((event.target as Element | null)?.closest?.("nav, input, textarea, select, [contenteditable]")) return;
       if (event.key === "ArrowLeft") scrollToCard(activeIndex - 1);
       if (event.key === "ArrowRight") scrollToCard(activeIndex + 1);
     };
     document.addEventListener("keydown", onKey);
+
+    // Het muiswiel: één draai (of één veeg omhoog of omlaag op een trackpad) is één kaart verder.
+    // Een veeg opzij op een trackpad scrolt de carrousel zelf, zoals altijd.
+    const gesture = wheelGesture();
+    let wheelBusyUntil = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (document.body.hasAttribute("data-project-open") || event.ctrlKey) return;
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      // Kan de pagina zelf omlaag scrollen (een heel klein venster), dan laten we het wiel met rust
+      if (document.documentElement.scrollHeight > document.documentElement.clientHeight + 1) return;
+      if (event.cancelable) event.preventDefault();
+      const size = Math.abs(event.deltaY) * (event.deltaMode === 1 ? 32 : 1);
+      const direction = Math.sign(event.deltaY);
+      gesture.feed(event.timeStamp, size, direction);
+      if (performance.now() < wheelBusyUntil) {
+        gesture.spend();
+        return;
+      }
+      if (gesture.spent || size < 4) return;
+      gesture.spend();
+      wheelBusyUntil = performance.now() + 450;
+      scrollToCard(activeIndex + direction);
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
 
     // Slepen met de muis. Trackpad en vinger scrollen vanzelf; een muis kan dat niet, dus die mag slepen.
     let dragStartX: number | null = null; // waar de muis begon, null als je niet sleept
@@ -211,6 +271,7 @@ export function Work() {
       row.removeEventListener("scroll", requestUpdate);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("wheel", onWheel);
       row.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", endDrag);
@@ -224,18 +285,16 @@ export function Work() {
   return (
     <>
       <main className={styles.page}>
-        {/* De titel van de pagina: onzichtbaar, maar Google en schermlezers weten zo waar deze pagina over gaat */}
-        <h1 className="visually-hidden">Work by Wouter De Beule</h1>
+        {/* De titel van de pagina: je naam en wat je doet. Op een groot scherm staat dat al in het menu en is deze titel
+            onzichtbaar (alleen voor Google en schermlezers); op een gsm rechtop staat hij onder de bolletjes. */}
+        <h1 className={`visually-hidden ${styles.name}`}>
+          <span>Wouter De Beule</span> <span>Motion designer</span>
+        </h1>
 
         <section ref={grid} className={styles.grid} aria-label="Projects">
           {projects.map((project, index) => (
-            <Card key={project.slug} project={project} first={index === NEWEST} onOpen={() => view.current?.open(index)} />
+            <Card key={project.slug} project={project} index={index} first={index === NEWEST} onOpen={() => view.current?.open(index)} />
           ))}
-          {/* "Coming soon": ziet eruit als een kaart, maar je kunt hem niet openen */}
-          <div className={styles.card} data-soon="">
-            <div className={`${styles.media} ${styles.soon} piece`}>More soon</div>
-            <h2 className={`${styles.title} piece`}>Coming soon</h2>
-          </div>
         </section>
         {fromServer ? <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: START }} /> : null}
 
@@ -248,7 +307,7 @@ export function Work() {
 }
 
 type ShowDot = (index: number) => void;
-const titles = [...projects.map((project) => project.title), "Coming soon"];
+const titles = projects.map((project) => project.title);
 
 /**
  * Onder de carrousel: de bolletjes, één per kaart. Het actieve bolletje wordt een streepje.
@@ -269,7 +328,7 @@ function Dots({ ref, onPick }: { ref: Ref<ShowDot>; onPick: (index: number) => v
 }
 
 /** Eén project in de carrousel: de video, daaronder de titel links en het jaar rechts, en het soort project eronder. */
-function Card({ project, first, onOpen }: { project: Project; first: boolean; onOpen: () => void }) {
+function Card({ project, index, first, onOpen }: { project: Project; index: number; first: boolean; onOpen: () => void }) {
   const media = useRef<HTMLDivElement>(null);
 
   // De video maken we zelf en niet via React: hij verhuist naar de projectpagina en terug, en React mag hem
@@ -285,6 +344,9 @@ function Card({ project, first, onOpen }: { project: Project; first: boolean; on
     video.setAttribute("muted", "");
     video.setAttribute("playsinline", "");
     video.disablePictureInPicture = true;
+    // Voor een schermlezer is de video versiering: de titel eronder zegt al welk project het is
+    video.setAttribute("aria-hidden", "true");
+    video.tabIndex = -1;
     // Wacht een video op zijn eerste beeld, dan haalt Safari de poster al weg en zie je een leeg vlak. Daarom staat
     // dezelfde poster ook als achtergrond achter de video: die blijft zichtbaar tot het eerste beeld er is.
     // De achtergrond hangt aan de video zelf, dus hij reist mee naar de projectpagina.
@@ -292,14 +354,15 @@ function Card({ project, first, onOpen }: { project: Project; first: boolean; on
     state.restoreStyle();
     home.append(video);
 
-    // Een video speelt alleen als je hem ziet, en niet achter een open projectpagina.
+    // Een video speelt alleen als je hem ziet, als zijn kaart in het midden staat, en niet achter een open projectpagina.
     // De video die naar een open project verhuisde (het grote beeld) volgt mee: scrol je daar naar het proces,
     // dan pauzeert hij, en scrol je terug naar boven, dan speelt hij weer.
     const watcher = new IntersectionObserver(([entry]) => {
       if (!entry) return;
       state.visible = entry.isIntersecting && (state.hasStarted || state.isStored || entry.intersectionRatio >= START_SHARE);
+      const inProject = Boolean(video.closest("[data-project-hero]"));
       if (!state.visible) video.pause();
-      else if (!document.body.hasAttribute("data-project-open") || video.closest("[data-project-hero]")) playCardVideo(video);
+      else if (inProject || (!document.body.hasAttribute("data-project-open") && isActiveCard(index))) playCardVideo(video);
     }, { threshold: [0, START_SHARE] });
 
     // Welk bestand past bij dit toestel, en staat het al op het toestel? Zo ja, dan speelt de video van de schijf
@@ -318,7 +381,7 @@ function Card({ project, first, onOpen }: { project: Project; first: boolean; on
       video.pause();
       video.remove();
     };
-  }, [project]);
+  }, [project, index]);
 
   // Het nieuwste project komt als eerste binnen, stuk voor stuk; de kaarten ernaast volgen (zie work.module.css)
   return (

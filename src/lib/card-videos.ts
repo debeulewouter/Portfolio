@@ -15,6 +15,17 @@ export interface CardVideoState {
 
 const states = new WeakMap<HTMLVideoElement, CardVideoState>();
 
+// Welke kaart in het midden van de carrousel staat: alleen die video speelt (zie components/site/work.tsx)
+let activeCard = -1;
+
+export function setActiveCard(index: number) {
+  activeCard = index;
+}
+
+export function isActiveCard(index: number) {
+  return index === activeCard;
+}
+
 export function cardVideoState(video: HTMLVideoElement) {
   let state = states.get(video);
   if (!state) {

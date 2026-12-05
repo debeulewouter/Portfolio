@@ -21,9 +21,29 @@
   padding-inline: var(--margin);
 }
 
-/* Geen naam linksboven: het vak van Arc blijft (het houdt de links in het midden), de inhoud is weg */
-.header > :global(header) > div > div:first-child > div:first-child {
-  visibility: hidden;
+/* Linksboven: je naam, en daaronder rustig in het grijs wat je doet. Zo weet iemand die via een gedeelde link
+   binnenkomt meteen bij wie hij is. Het vak van Arc houdt ook de links in het midden. */
+.header > :global(header) > div > div:first-child > div:first-child a {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding-block: 0;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.header > :global(header) > div > div:first-child > div:first-child a::after {
+  content: "Motion designer";
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+/* Gsm rechtop: naast het menu is daar geen plaats. Dan staat je naam op Work onder de bolletjes (zie work.module.css). */
+@media (max-width: 768px) and (orientation: portrait) {
+  .header > :global(header) > div > div:first-child > div:first-child {
+    visibility: hidden;
+  }
 }
 
 /* Ook op een smal scherm blijft het menu van Arc staan, met de drie links zichtbaar zoals op desktop.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { TextReveal } from "@/components/arc/text-reveal/text-reveal";
 import { StructuredData } from "@/components/site/structured-data";
 import { profileData, share } from "@/lib/site";
@@ -32,8 +33,12 @@ export default function Me() {
           <p className={`${styles.intro} piece`} style={{ "--piece": 3 } as React.CSSProperties}>
             I’m a&nbsp;motion designer who loves bringing ideas to life through movement.
             I’m all about visuals that feel alive and tell a&nbsp;story. I’m currently studying
-            Graphic and Digital&nbsp;Media at Artesis Plantijn Hogeschool in&nbsp;Antwerp,
+            Graphic and Digital&nbsp;Media at Artesis Plantijn Hogeschool in Antwerp,
             where I’m always experimenting, learning and finding new ways to&nbsp;grow.
+          </p>
+          {/* Een weg verder: wie je verhaal leest, wil je misschien meteen iets vragen */}
+          <p className={`${styles.links} piece`} style={{ "--piece": 4 } as React.CSSProperties}>
+            <Link href="/contact">Get in touch</Link>
           </p>
         </div>
       </section>

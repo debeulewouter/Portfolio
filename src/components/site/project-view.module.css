@@ -66,44 +66,86 @@
   margin-right: calc(-1 * var(--space-4) - 3 * var(--u));
 }
 
-/* Geluid: in de hoek rechtsonder van de grote video, een wit icoon in dezelfde stijl als het kruisje,
-   met links ervan het schuifje voor het volume (.volume, verderop).
-   Een zachte schaduw onder de lijnen houdt alles zichtbaar op een licht beeld.
-   Alleen zichtbaar als de video groot staat én geluid heeft (zie project-view.tsx), en boven de laag met de
-   grote video, anders kun je er niet op klikken. project-view.tsx zet in --zoom-right en --zoom-bottom
-   waar die hoek ligt; --sound-gap is de afstand tot de rand van de video. */
-.audio {
-  --sound-gap: calc(16 * var(--u));
+/* De kruisjes van het project en van de grote weergave schalen mee met de rest van de pagina (op een heel groot
+   scherm wordt alles anderhalve keer groter, zie globals.css) */
+.close svg,
+.control svg {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+/* ==========================================================================
+   De grote weergave: de video vult het scherm, met eronder de bediening en erboven een kruisje.
+   project-view.tsx zet in --zoom-left/top/right/bottom waar de video staat, en data-controls-outside als er rond
+   de video plaats genoeg is: dan staan bediening en kruisje naast de video, donker op de lichte achtergrond.
+   Anders (een liggende gsm) liggen ze in wit over de video, met een zachte schaduw zodat ze ook op een licht
+   beeld zichtbaar blijven.
+   ========================================================================== */
+
+.controls,
+.zoomClose {
   position: fixed;
-  right: calc(var(--zoom-right, 0px) + var(--sound-gap));
-  bottom: calc(var(--zoom-bottom, 0px) + var(--sound-gap));
   z-index: 3;
   color: var(--neutral-0);
   filter: drop-shadow(0 1px 3px oklch(15% 0 0 / 0.55));
   opacity: 0;
-  translate: 0 calc(8 * var(--u));
-  visibility: hidden;   /* zie je hem niet, dan kom je er met de Tab toets ook niet op */
+  visibility: hidden;   /* zie je ze niet, dan kom je er met de Tab toets ook niet op */
   pointer-events: none;
-  /* Weggaan: meteen, zodra de video begint te krimpen. Anders blijft het icoon los op het scherm hangen. */
-  transition: opacity 0.12s ease, visibility 0.12s, translate 0s 0.12s;
+  /* Weggaan: meteen, zodra de video begint te krimpen. Anders blijft de bediening los op het scherm hangen. */
+  transition: opacity 0.12s ease, visibility 0.12s;
 }
 
-/* Binnenkomen: pas als de video groot staat, dan vaagt het icoon in en schuift het een klein stukje omhoog naar zijn plek */
-.project[data-zoomed][data-has-sound] .audio {
+.controls {
+  left: calc(var(--zoom-left, 0px) + 8 * var(--u));
+  right: calc(var(--zoom-right, 0px) + 8 * var(--u));
+  bottom: calc(var(--zoom-bottom, 0px) + 4 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+}
+
+.project .zoomClose {
+  top: calc(var(--zoom-top, 0px) + 4 * var(--u));
+  right: calc(var(--zoom-right, 0px) + 4 * var(--u));
+  color: var(--neutral-0);   /* .control zet de kleur anders terug op die van de pagina */
+}
+
+.project[data-controls-outside] .controls,
+.project[data-controls-outside] .zoomClose {
+  color: var(--foreground);
+  filter: none;
+}
+
+.project[data-controls-outside] .controls {
+  left: calc(var(--zoom-left, 0px) - 12 * var(--u));
+  right: calc(var(--zoom-right, 0px) - 12 * var(--u));
+  bottom: auto;
+  top: calc(100% - var(--zoom-bottom, 0px));
+}
+
+.project[data-controls-outside] .zoomClose {
+  top: auto;
+  bottom: calc(100% - var(--zoom-top, 0px));
+  right: calc(var(--zoom-right, 0px) - 12 * var(--u));
+}
+
+/* Binnenkomen: pas als de video groot staat */
+.project[data-zoomed] .controls,
+.project[data-zoomed] .zoomClose {
   opacity: 1;
-  translate: 0 0;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.4s ease 0.5s, visibility 0s 0.5s, translate 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.5s;
+  transition: opacity 0.4s ease 0.35s, visibility 0s 0.35s;
 }
 
-/* Alleen het icoon, zonder bolletje eromheen. De knop zelf is een onzichtbaar vlak van 48px rond het icoon,
-   zodat je er makkelijk op klikt of tikt. */
-.sound {
+/* Een knop van de bediening: alleen het icoon, zonder rand. De knop zelf is een onzichtbaar vlak van 44 px rond het
+   icoon, zodat je er makkelijk op klikt of tikt. */
+.control {
   display: grid;
+  flex: none;
   place-items: center;
-  width: calc(48 * var(--u));
-  height: calc(48 * var(--u));
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
   border: 0;
   border-radius: var(--radius-control);
   padding: 0;
@@ -113,80 +155,104 @@
 }
 
 .sound svg {
-  width: calc(24 * var(--u));
-  height: calc(24 * var(--u));
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
 }
 
-/* Het schuifje voor het volume: een dunne witte lijn met een bolletje, links van het icoon.
-   Zonder muis (gsm, tablet) bestaat het niet: daar regel je het volume met de knoppen van je toestel. */
+/* De tijdlijn: een dunne lijn, tot waar je bent in de volle kleur, de rest half doorzichtig. Sleep of klik om te
+   springen. --progress (0 tot 1) zet project-view.tsx bij elk beeldje. */
+.progress,
+.volume {
+  --thumb: calc(10 * var(--u));
+  --fill: calc(var(--thumb) / 2 + var(--progress, 0) * (100% - var(--thumb)));
+  flex: 1;
+  min-width: 0;
+  height: calc(44 * var(--u));
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: linear-gradient(to right, currentColor var(--fill), color-mix(in oklab, currentColor 35%, transparent) var(--fill)) center / 100% calc(2 * var(--u)) no-repeat;
+  color: inherit;
+  cursor: pointer;
+}
+
+.volume {
+  --fill: calc(var(--thumb) / 2 + var(--volume, 1) * (100% - var(--thumb)));
+  flex: 0 0 calc(72 * var(--u));
+}
+
+/* De lijn tekenen we zelf (background hierboven), dus de baan van de browser is leeg */
+.progress::-webkit-slider-runnable-track,
+.volume::-webkit-slider-runnable-track {
+  height: 100%;
+  background: none;
+}
+
+.progress::-moz-range-track,
+.volume::-moz-range-track {
+  background: none;
+}
+
+/* Het bolletje. Bij WebKit staat het bovenaan in de baan, dus schuiven we het zelf naar het midden. */
+.progress::-webkit-slider-thumb,
+.volume::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc(17 * var(--u));   /* (44 - 10) / 2 */
+  border: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.progress::-moz-range-thumb,
+.volume::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* De tijd: hoe ver je bent en hoe lang de film duurt */
+.time {
+  flex: none;
+  padding-inline: calc(8 * var(--u)) calc(4 * var(--u));
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Geluid: alleen bij een video die geluid heeft (zie project-view.tsx) */
+.audio {
+  display: none;
+  align-items: center;
+}
+
+.project[data-has-sound] .audio {
+  display: flex;
+}
+
+/* Het schuifje voor het volume bestaat alleen met een muis: op een gsm of tablet regel je het volume met de knoppen
+   van je toestel. Volledig scherm is er omgekeerd alleen op een aanraakscherm: draai je gsm en de film vult alles. */
 .volume {
   display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  /* --volume (0 tot 1) zet project-view.tsx: tot daar is de lijn helemaal wit, de rest is half doorzichtig.
-     Het schuifje is even hoog als het icoon, zo ga je met je muis van het ene naar het andere
-     zonder dat het weer dichtklapt. Dicht: onzichtbaar en een stukje naar rechts, achter het icoon. */
   .volume {
-    --thumb: calc(12 * var(--u));
-    --fill: calc(var(--thumb) / 2 + var(--volume, 1) * (100% - var(--thumb)));
     display: block;
-    position: absolute;
-    right: 100%;
-    top: calc(50% - 24 * var(--u));
-    width: calc(104 * var(--u));
-    height: calc(48 * var(--u));
-    margin: 0;
-    padding: 0;
-    appearance: none;
-    background: linear-gradient(to right, var(--neutral-0) var(--fill), oklch(100% 0 0 / 0.4) var(--fill)) center / 100% calc(2 * var(--u)) no-repeat;
-    cursor: pointer;
-    opacity: 0;
-    translate: calc(20 * var(--u)) 0;
-    clip-path: inset(0 0 0 100%);   /* de lijn groeit van rechts naar links uit het icoon */
-    pointer-events: none;
-    /* Dichtgaan: even wachten (0.25s), zodat het niet dichtklapt als je muis er net naast schiet */
-    transition: opacity 0.3s ease 0.25s, translate 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.25s, clip-path 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.25s;
   }
 
-  /* Open: muis op het icoon of het schuifje, tijdens het slepen, of als je er met de Tab toets op staat */
-  .audio:hover .volume,
-  .volume:active,
-  .audio:has(:focus-visible) .volume {
-    opacity: 1;
-    translate: 0 0;
-    clip-path: inset(0);
-    pointer-events: auto;
-    transition: opacity 0.3s ease, translate 0.5s cubic-bezier(0.22, 1, 0.36, 1), clip-path 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  .full {
+    display: none;
   }
+}
 
-  /* De lijn tekenen we zelf (background hierboven), dus de baan van de browser is leeg */
-  .volume::-webkit-slider-runnable-track {
-    height: 100%;
-    background: none;
-  }
-
-  .volume::-moz-range-track {
-    background: none;
-  }
-
-  /* Het bolletje. Bij WebKit staat het bovenaan in de baan, dus schuiven we het zelf naar het midden. */
-  .volume::-webkit-slider-thumb {
-    appearance: none;
-    width: var(--thumb);
-    height: var(--thumb);
-    margin-top: calc(18 * var(--u));   /* (48 - 12) / 2 */
-    border: 0;
-    border-radius: 50%;
-    background: var(--neutral-0);
-  }
-
-  .volume::-moz-range-thumb {
-    width: var(--thumb);
-    height: var(--thumb);
-    border: 0;
-    border-radius: 50%;
-    background: var(--neutral-0);
+/* Smal (gsm rechtop): geen tijd, de tijdlijn heeft de plaats nodig */
+@media (max-width: 480px) {
+  .time {
+    display: none;
   }
 }
 
@@ -197,7 +263,7 @@
    --hero-size is de breedte van het beeld. Blijft er hoogte over, dan staat alles in het midden. */
 .intro {
   --hero-ratio: 1;
-  --hero-share: 0.55;
+  --hero-share: 0.58;
   --hero-size: min((100svh - var(--bar-room) - 2 * var(--nav-top)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * var(--hero-share));
   --hero-scale: 1;   /* project-view.tsx zet dit lager als de tekst anders niet past */
   display: grid;
@@ -223,12 +289,13 @@
 
 /* Een liggende video (16:9) mag breder zijn: anders wordt hij lager dan de tekst ernaast */
 .intro[data-wide] {
-  --hero-share: 0.58;
+  --hero-share: 0.64;
 }
 
 /* Het vak van de grote video. De video van de kaart verhuist hierheen (zie project-view.tsx).
    Je kunt hem aanklikken om hem groot te bekijken. */
 .hero {
+  position: relative;
   align-self: center;   /* is de tekst toch hoger dan het beeld (heel kleine schermen), dan staat het beeld in het midden ernaast */
   overflow: hidden;
   aspect-ratio: var(--hero-ratio);
@@ -243,6 +310,44 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Een klein teken in de hoek rechtsonder: dit beeld kun je groot zetten. Met een muis verschijnt het als je erop
+   wijst; op een aanraakscherm staat het er altijd (daar kun je niet wijzen). Bij "minder beweging" speelt de video
+   pas als je erop klikt: dan is het een afspeelteken. */
+.hero::after {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/%3E%3C/svg%3E");
+  content: "";
+  position: absolute;
+  right: calc(14 * var(--u));
+  bottom: calc(14 * var(--u));
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  background: var(--neutral-0);
+  filter: drop-shadow(0 1px 3px oklch(15% 0 0 / 0.55));
+  mask: var(--glyph) center / contain no-repeat;
+  pointer-events: none;
+  transition: opacity var(--duration-standard) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero::after {
+    opacity: 0;
+  }
+
+  .hero:hover::after,
+  .hero:focus-visible::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::after {
+    --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l10.5-6.5z'/%3E%3C/svg%3E");
+    width: calc(28 * var(--u));
+    height: calc(28 * var(--u));
+    opacity: 1;
+  }
 }
 
 /* Het beeld dat bij openen en sluiten vliegt: de zichtbare rechthoek met het beeld erin */
@@ -269,6 +374,7 @@
 }
 
 .zoom video {
+  cursor: default;   /* klikken op de video pauzeert; ernaast klikken brengt hem terug in het project */
   position: fixed;
   max-width: none;
   border-radius: var(--media-radius);
@@ -292,7 +398,7 @@
 .title {
   margin-top: -0.16em;
   font-family: var(--font-display);
-  font-size: calc(clamp(var(--text-4xl), 4.4vw, var(--text-5xl)) * var(--fit, 1) * var(--type, 1));
+  font-size: calc(clamp(var(--text-4xl), 3.8vw, var(--text-5xl)) * var(--fit, 1) * var(--type, 1));
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
 }
@@ -344,8 +450,8 @@
 
 .info dt {
   flex: 0 0 3.5em;   /* alle labels even breed: zo beginnen de waarden mooi onder elkaar */
-  color: var(--text-muted);
-  font-size: calc(var(--text-sm) * var(--fit, 1) * var(--type, 1));
+  color: var(--text-secondary);   /* het lichtere grijs haalt het contrast niet op de achtergrond */
+  font-size: max(12px, calc(var(--text-sm) * var(--fit, 1) * var(--type, 1)));   /* nooit kleiner dan 12 px */
 }
 
 .info dd {
@@ -354,6 +460,49 @@
   font-variant-numeric: tabular-nums;
 }
 
+
+/* "Process": onderaan het eerste scherm, in het midden. Zegt dat er onder het project nog iets staat, zonder dat de
+   pagina zelf beweegt. Op de computer staat hij in de witruimte onder het project, op een gsm onderaan het project
+   (dat daar plaats voor vrijhoudt, zie CUE_ROOM in project-view.tsx). Scrol je, dan verdwijnt hij. */
+.intro {
+  position: relative;
+}
+
+.cue {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--nav-top) / -2);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-control);
+  padding: 0 calc(12 * var(--u));
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  translate: -50% 50%;
+  transition: color var(--duration-fast) var(--ease-standard), opacity var(--duration-standard) var(--ease-standard), visibility var(--duration-standard);
+}
+
+.cue svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cue:hover {
+    color: var(--foreground);
+  }
+}
+
+.project[data-scrolled] .cue {
+  opacity: 0;
+  visibility: hidden;
+}
 
 /* ==========================================================================
    Proces: onder het project, buiten het eerste scherm
@@ -375,7 +524,10 @@
   --step-ratio: 16 / 9;
   --step-size: min((100svh - var(--bar-room) - 2 * var(--nav-top)) * (var(--step-ratio)), (100vw - 2 * var(--margin)) * var(--step-share, 0.58));
   display: grid;
-  grid-template-columns: var(--step-size) minmax(0, 1fr);
+  /* De tekst is nooit breder dan 65 tekens. Blijft er op een heel breed scherm plaats over, dan staan beeld en
+     tekst samen in het midden in plaats van links met een leeg stuk rechts. */
+  grid-template-columns: var(--step-size) minmax(0, 65ch);
+  justify-content: center;
   gap: clamp(calc(48 * var(--u)), 5vw, calc(96 * var(--u)));
 }
 
@@ -481,12 +633,6 @@
   background: var(--background);
 }
 
-/* Tijdens de hint (de pagina piept even naar stap 1) zijn de vlakken van de stappen doorzichtig. Anders schuift er
-   onderaan een wit vlak over de bewegende achtergrond terwijl je het project nog ziet. */
-.process[data-clear] .step {
-  background: transparent;
-}
-
 /* Scrollen per scherm. Met gestapelde stappen klikt de pagina vast op het project en op elke stap: je kunt niet
    halverwege blijven hangen, en één veeg of scroll gaat precies één stap verder.
    De ankers zijn onzichtbare punten op de plek waar de pagina moet stilstaan. */
@@ -510,6 +656,90 @@
   scroll-snap-stop: always;
 }
 
+/* Na de laatste stap: het volgende project (zijn eerste beeld en titel, klik om het te openen) en een link naar
+   Contact. Een gewone stap voor het stapelen en vastklikken, maar alles in het midden onder elkaar. */
+.process .end {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: calc(32 * var(--u));
+  text-align: center;
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  border: 0;
+  border-radius: var(--radius-control);
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.next img {
+  width: min(calc(480 * var(--u)), 70vw, (100svh - var(--bar-height) - calc(260 * var(--u))) * var(--next-ratio, 1.5));
+  height: auto;
+  margin-bottom: calc(14 * var(--u));
+  aspect-ratio: var(--next-ratio, 1.5);
+  border-radius: var(--media-radius);
+  corner-shape: var(--media-corner);
+  background: var(--surface-muted);
+  object-fit: cover;
+  transition: scale var(--duration-spring) var(--ease-standard);
+}
+
+.nextTitle {
+  font-family: var(--font-display);
+  font-size: calc(var(--text-3xl) * var(--fit, 1));
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+
+.nextLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  color: var(--text-secondary);
+  font-size: calc(var(--text-base) * var(--fit, 1));
+}
+
+.nextLabel svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  transition: translate var(--duration-standard) var(--ease-standard);
+}
+
+.contactLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: calc(var(--text-base) * var(--fit, 1));
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .next:hover img {
+    scale: 1.02;
+  }
+
+  .next:hover .nextLabel svg {
+    translate: calc(3 * var(--u)) 0;
+  }
+
+  .contactLink:hover {
+    text-decoration-color: var(--foreground);
+  }
+}
+
 /* Gescrold naar het proces: de rij met het kruisje krijgt een achtergrond, de beelden schuiven eronderdoor */
 .project[data-scrolled] .bar {
   background: var(--background);
@@ -518,9 +748,13 @@
 @media (prefers-reduced-motion: reduce) {
   .project,
   .page,
-  .audio,
-  .project[data-zoomed][data-has-sound] .audio,
-  .project .audio .volume {   /* zo lang geschreven om te winnen van de :hover regel van het schuifje */
+  .controls,
+  .zoomClose,
+  .project[data-zoomed] .controls,
+  .project[data-zoomed] .zoomClose,
+  .cue,
+  .next img,
+  .nextLabel svg {
     transition: none;
   }
 }
@@ -542,23 +776,10 @@
     --bar-height: 72px;
   }
 
+  /* Doorzichtig zolang je bovenaan staat (zoals op de computer). Scrol je, dan krijgt de rij een achtergrond
+     (data-scrolled, hierboven) en schuift het beeld eronderdoor. */
   .bar {
     padding: calc(var(--nav-top) - 12px) var(--margin) 8px;
-    background: var(--background);   /* het beeld schuift eronderdoor en het kruisje staat nooit over je video */
-  }
-
-  .audio {
-    --sound-gap: 12px;
-  }
-
-  .sound {
-    width: 44px;
-    height: 44px;
-  }
-
-  .sound svg {
-    width: 22px;
-    height: 22px;
   }
 
   /* Onder elkaar: beeld, titel, verhaal, info. Het beeld staat over de volle breedte van het blok, in de vorm van
@@ -596,6 +817,12 @@
   /* Genoeg lucht onder de laatste regel als je tot het einde scrolt */
   .page {
     padding-bottom: 40px;
+  }
+
+  /* Het project vult hier het eerste scherm: "Process" staat onderaan in de plaats die het project vrijhoudt */
+  .cue {
+    bottom: 4px;
+    translate: -50% 0;
   }
 
   /* Proces: per stap het beeld boven en de tekst eronder, zoals het project zelf op een gsm */
@@ -645,27 +872,18 @@
     --bar-room: 40px;
   }
 
+  /* Dezelfde marge als de andere pagina's op een liggende gsm (zie globals.css). Zonder dit kreeg een project
+     tussen 769 en 1200 px breed de marge van een tablet: 64 px, tegen 32 px op Me en Contact. */
+  .project {
+    --margin: max(32px, 5vw);
+  }
+
   .bar {
     padding: calc(var(--nav-top) - 10px) var(--margin) 0;
-    background: none;   /* een liggende gsm scrolt het project niet: daar geen strook */
-  }
-
-  .audio {
-    --sound-gap: 12px;
-  }
-
-  .sound {
-    width: 40px;
-    height: 40px;
-  }
-
-  .sound svg {
-    width: 20px;
-    height: 20px;
   }
 
   /* Het beeld is nooit hoger dan het scherm min twee keer de rij met het kruisje: zo blijft er boven en onder
-     evenveel wit, ook bij een vierkant beeld. */
+     evenveel wit, ook bij een vierkant beeld. Een liggende video mag de helft van de breedte nemen. */
   .intro {
     --hero-size: min((100svh - 2 * var(--bar-height)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * 0.45);
     align-content: center;
@@ -673,10 +891,22 @@
     gap: 32px;
   }
 
+  .intro[data-wide] {
+    --hero-size: min((100svh - 2 * var(--bar-height)) * var(--hero-ratio), (100vw - 2 * var(--margin)) * 0.52);
+  }
+
   /* Onderaan evenveel ruimte als de rij met het kruisje bovenaan inneemt: zo staat het project precies in het
-     midden van het scherm, met evenveel wit erboven als eronder. */
+     midden van het scherm, met evenveel wit erboven als eronder. "Process" staat in die ruimte. */
   .page {
     padding-bottom: var(--bar-height);
+  }
+
+  /* Onder het beeld, niet in het midden van het scherm: de tekst naast het beeld mag iets lager komen dan het beeld
+     (TEXT_ROOM in project-view.tsx) en zou dan onder "Process" schuiven. Onder het beeld staat nooit iets. */
+  .cue {
+    left: calc(var(--margin) + var(--hero-size) * var(--hero-scale, 1) / 2);
+    bottom: calc(var(--bar-height) / -2);
+    translate: -50% 50%;   /* de gsm-regel hierboven zet dit anders op 0 */
   }
 
   .title {
@@ -771,10 +1001,6 @@
 
 /* Staande tablet: net als op een gsm het beeld over de volle breedte bovenaan en de tekst eronder */
 @media (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
-  .bar {
-    background: var(--background);
-  }
-
   .intro {
     align-content: start;
     grid-template-columns: minmax(0, 1fr);
@@ -783,6 +1009,11 @@
 
   .content {
     align-self: start;
+  }
+
+  .cue {
+    bottom: 8px;
+    translate: -50% 0;
   }
 
   .step {

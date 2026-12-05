@@ -65,7 +65,7 @@ export const projects: Project[] = [
     slug: "pyro",
     title: "Pyro",
     year: "2026",
-    kind: "Motion graphics",
+    kind: "Particle simulation",
     role: "Concept, 3D & motion",
     tools: "Cinema 4D, After Effects",
     video: {
@@ -115,7 +115,7 @@ export const projects: Project[] = [
     slug: "product-visualiser",
     title: "Product Visualiser",
     year: "2026",
-    kind: "Motion graphics",
+    kind: "Real-time configurator",
     role: "Concept, 3D & animation",
     tools: "Unreal Engine, Cinema 4D, Premiere Pro",
     video: {
@@ -163,7 +163,7 @@ export const projects: Project[] = [
     slug: "abstract-animation",
     title: "Abstract Animation",
     year: "2026",
-    kind: "Motion graphics",
+    kind: "3D environment, Unreal Engine",
     role: "Concept, 3D & animation",
     tools: "Unreal Engine, Premiere Pro",
     video: {

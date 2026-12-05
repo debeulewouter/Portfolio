@@ -3,8 +3,9 @@
 // Projectpagina op de Work pagina.
 //
 // Klik je op een project, dan groeit het beeld uit de carrousel uit tot een eigen pagina: groot beeld met daarnaast
-// de titel, je verhaal en de info, en eronder het proces als gestapelde stappen.
-// Sluit je (kruisje of Esc), dan krimpt het beeld terug naar zijn kaart.
+// de titel, je verhaal en de info, en eronder het proces als gestapelde stappen. Na de laatste stap volgt het
+// volgende project en een link naar Contact. Sluit je (kruisje of Esc), dan krimpt het beeld terug naar zijn kaart.
+// Een open project heeft een eigen adres (debeulewouter.com/#pyro): zo kun je één project doorsturen.
 //
 // De inhoud komt uit lib/projects.tsx en wordt door React getekend. Het bewegen zelf (het beeld dat vliegt, de video
 // die groot wordt, het stapelen en vastklikken van de stappen) meet de pagina en verplaatst de ene video van de
@@ -13,11 +14,12 @@
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { CSSProperties, Ref } from "react";
 import { flushSync } from "react-dom";
-import { X } from "lucide-react";
+import { ArrowDown, ArrowRight, Maximize, Pause, Play, X } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/arc/button/button";
 import { TextReveal } from "@/components/arc/text-reveal/text-reveal";
 import { holdBackdrop } from "@/lib/backdrop";
-import { cardVideoState, playCardVideo } from "@/lib/card-videos";
+import { cardVideoState } from "@/lib/card-videos";
 import type { Project, ProjectStep } from "@/lib/projects";
 import styles from "./project-view.module.css";
 import { wheelGesture } from "./wheel-gesture";
@@ -34,6 +36,7 @@ interface ProjectViewProps {
 }
 
 const STEP_BREATH = 16; // op een gsm: minstens zoveel wit onder het project en rond een processtap, in pixels
+const CUE_ROOM = 40; // op een gsm: zoveel plaats houdt het project onderaan vrij voor "Process" (de wijzer naar het proces)
 const MIN_FIT = 0.75; // kleiner dan dit schaalt een blok nooit mee: daaronder worden de letters te klein
 // Naast elkaar (computer, liggende tablet en gsm): zo groot mag de tekst zijn, van groot naar klein. Past de tekst
 // niet naast het beeld, dan gaat ze een trapje omlaag. Kleiner dan het laatste trapje wordt ze nooit.
@@ -41,6 +44,9 @@ const TYPE_LEVELS = [1, 0.95, 0.9, 0.85, 0.8];
 // Een liggende gsm begint een paar trapjes lager: daar is naast het beeld weinig plaats, en zo is de tekst
 // bij elk project even groot in plaats van bij het ene project kleiner dan bij het andere.
 const TYPE_START_LOW = 0.9;
+// Naast elkaar mag de tekst zoveel keer hoger zijn dan het beeld. Het beeld krimpt pas als de tekst nog hoger is:
+// het project draait om de film, dus die krijgt de ruimte.
+const TEXT_ROOM = 1.12;
 
 // Op een gsm en een staande tablet staan beeld en tekst onder elkaar.
 // Liggend (laag scherm) staan ze naast elkaar, zoals op de computer.
@@ -52,17 +58,34 @@ type Rect = { left: number; top: number; width: number; height: number };
 interface Engine {
   open: (index: number, addHistory?: boolean) => void;
   requestClose: () => void;
+  switchTo: (index: number) => void;
+  toProcess: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
+  togglePlay: () => void;
+  seek: (part: number) => void;
+  fullscreen: () => void;
   setSound: (on: boolean) => void;
   setVolume: (level: number) => void;
 }
+
+/** 75 seconden als "1:15" */
+const clock = (seconds: number) => {
+  const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+};
+
+// Zette je het geluid aan in de grote weergave, dan start de volgende video die je groot zet ook met geluid.
+// Standaard is hij stil: niemand schrikt in een vergadering of op de trein.
+let soundChosen = false;
 
 export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
   const [current, setCurrent] = useState(0);
   const [opened, setOpened] = useState(0); // telt elke keer openen: zo komt de tekst telkens opnieuw binnen
   const [sound, setSoundState] = useState(false);
   const [volume, setVolumeState] = useState(100);
+  const [playing, setPlaying] = useState(true);
+  const [time, setTime] = useState({ now: 0, total: 0 });
 
   const viewRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -74,6 +97,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const progressRef = useRef<HTMLInputElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const onShowRef = useRef(onShow);
   const projectsRef = useRef(projects);
@@ -241,7 +265,8 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     // de hoogte onder de rij met het kruisje, min de witruimte onderaan.
     const firstScreen = () => page.clientHeight - bar.offsetHeight - parseFloat(getComputedStyle(page).paddingBottom);
     const pageFits = () => Math.max(hero.offsetHeight, content().offsetHeight) <= firstScreen() + 1;
-    const textFits = () => pageFits() && content().offsetHeight <= hero.offsetHeight + 1;
+    // De tekst mag een fractie hoger zijn dan het beeld (TEXT_ROOM): liever dat dan een kleiner beeld
+    const textFits = () => pageFits() && content().offsetHeight <= hero.offsetHeight * TEXT_ROOM + 1;
     // Hoe hoog beeld en tekst van het project samen zijn (gsm rechtop en staande tablet: onder elkaar)
     const introHeight = () => content().offsetTop + content().offsetHeight - hero.offsetTop;
 
@@ -296,7 +321,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       for (const level of levels) {
         setType(level);
         intro.style.setProperty("--hero-scale", "1");
-        if (textFits() || shrinkHero(textFits, level === levels[levels.length - 1] ? 0.6 : 0.8)) return;
+        if (textFits() || shrinkHero(textFits, level === levels[levels.length - 1] ? 0.6 : 0.9)) return;
       }
       // Lukt "niet hoger dan het beeld" ook met de kleinste tekst niet (een heel laag scherm), dan is niet scrollen
       // genoeg: beeld en tekst staan dan samen in het midden. Lukt ook dat niet (de allerkleinste schermen), dan
@@ -316,8 +341,10 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
         const room = visibleHeight() - bar.offsetHeight;
         // Past het project niet op het eerste scherm (het vierkante beeld van Pyro is hoog, of het scherm is klein),
         // dan schaalt het hele blok mee, net zoveel als nodig: zo zie je altijd alles meteen, zo groot als het kan.
+        // Onderaan blijft plaats voor "Process", de wijzer naar het proces.
+        const below = STEP_BREATH + (process.hidden ? 0 : CUE_ROOM);
         const height = introHeight();
-        if (height + STEP_BREATH > room) fitBlock(intro, (room - STEP_BREATH) / height, () => introHeight() + STEP_BREATH <= room);
+        if (height + below > room) fitBlock(intro, (room - below) / height, () => introHeight() + below <= room);
         intro.style.minHeight = `${room}px`;
         pinProcess();
         return;
@@ -397,24 +424,58 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       holdBackdrop(true);
       document.body.toggleAttribute("data-project-open", true);
       setInert(behind(), true);
-      // Een stap in de geschiedenis van de browser: zo sluit de terugknop het project.
-      // Zonder adres erbij: de link in de adresbalk blijft dezelfde.
-      if (addHistory) history.pushState({ project: true, projectIndex: index }, "");
-      closeRef.current?.focus({ preventScroll: true });
+      // Een stap in de geschiedenis van de browser: zo sluit de terugknop het project. Het project krijgt een eigen
+      // adres (#pyro), zodat je het kunt doorsturen of bewaren.
+      if (addHistory) history.pushState({ project: true, projectIndex: index }, "", `#${projectsRef.current[index]!.slug}`);
+      // De focus gaat naar het project zelf, niet naar het kruisje: zo scrolt de spatiebalk door het proces,
+      // en de Tab toets komt eerst op het kruisje.
+      view.focus({ preventScroll: true });
 
       if (lessMotion) {
         if (video) hero.append(video);
         return;
       }
       flyHero(from, hero.getBoundingClientRect(), media, video, hero, true);
-      scheduleNudge();
+    }
+
+    // Naar een ander project terwijl er al een open staat (de knop na de laatste stap): de pagina vervaagt even,
+    // de video van het vorige project gaat terug naar zijn kaart en die van het nieuwe komt in het grote beeld.
+    function switchTo(index: number) {
+      if (!isOpen() || index === currentProject || !projectsRef.current[index]) return;
+      const swap = () => {
+        if (isZoomed()) zoomOut();
+        zoomAnimation?.finish();
+        landHero?.();
+        const previous = hero.querySelector("video");
+        const previousMedia = cardMedia(currentProject);
+        if (previous && previousMedia) {
+          previous.pause();
+          previousMedia.append(previous);
+        }
+        currentProject = index;
+        fill(index);
+        fitText();
+        const video = cardMedia(index)?.querySelector("video");
+        if (video) {
+          hero.append(video);
+          keepPlaying(video);
+        }
+        // De carrousel erachter staat dan al op dit project, voor als je straks sluit
+        onShowRef.current(index);
+        history.replaceState({ project: true, projectIndex: index }, "", `#${projectsRef.current[index]!.slug}`);
+        view.focus({ preventScroll: true });
+      };
+      if (lessMotion) return swap();
+      page.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SETTLE / 2, easing: STANDARD }).onfinish = () => {
+        swap();
+        page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SETTLE, easing: STANDARD });
+      };
     }
 
     // wentBack: je ging terug met de terugknop van de browser, of veegde terug op je gsm.
     // Dan is het project meteen weg, zonder animatie: bij het vegen toont de browser zelf al de vorige pagina,
     // en een tweede animatie erachteraan ziet eruit als een hapering.
     function close(wentBack = false) {
-      stopNudge(true);
       landHero?.();
       // Staat de video nog groot, of krimpt hij nog terug? Dan staat hij meteen weer in het project.
       if (isZoomed()) zoomOut();
@@ -442,16 +503,15 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
         media.append(video);
         keepPlaying(video);
       }
-      // De video's die je weer ziet, spelen verder
-      document.querySelectorAll<HTMLVideoElement>("[data-card-media] video").forEach((other) => {
-        if (cardVideoState(other).visible) playCardVideo(other);
-      });
+      // De andere video's blijven stil: in de carrousel speelt alleen de kaart in het midden, en dat is dit project
     }
 
     function requestClose() {
       if (closingWithControl) return;
       if (!history.state?.project) {
         close();
+        // Zonder stap in de geschiedenis: het adres van het project (#pyro) gaat er gewoon af
+        if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
         return;
       }
       // Wacht op popstate, zodat een snelle nieuwe klik geen extra stap in de geschiedenis maakt.
@@ -478,8 +538,21 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     };
     window.addEventListener("popstate", onPopState);
 
-    // Herladen terwijl een project open stond: keer terug naar de carrousel.
-    if (history.state?.project) history.back();
+    // Kom je binnen op het adres van een project (een doorgestuurde link, of herladen terwijl een project open stond),
+    // dan opent dat project. Bij een doorgestuurde link komt er eerst een stap zonder project in de geschiedenis,
+    // zodat de terugknop het project sluit in plaats van de site te verlaten.
+    const linked = projectsRef.current.findIndex((project) => `#${project.slug}` === location.hash);
+    let linkedFrame = 0;
+    if (linked >= 0) {
+      const reopening = Boolean(history.state?.project);
+      if (!reopening) history.replaceState(null, "", location.pathname + location.search);
+      onShowRef.current(linked);
+      linkedFrame = requestAnimationFrame(() => {
+        linkedFrame = requestAnimationFrame(() => open(linked, !reopening));
+      });
+    } else if (history.state?.project) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
 
 
     // ---------- Video groot bekijken ----------
@@ -488,10 +561,11 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     // en de rest van de pagina vervaagt. Klik nog eens (of Esc) en hij krimpt terug.
     // De echte video verhuist naar een laag boven de pagina, zodat hij gewoon verder speelt.
 
-    // De grote maat: zo groot mogelijk op het scherm, met wat witruimte rond, in de vorm van de video
+    // De grote maat: zo groot mogelijk op het scherm, met wat witruimte rond, in de vorm van de video.
+    // Op een gsm (rechtop of liggend) bijna tot aan de rand: daar telt elke pixel.
     function zoomRect(video: HTMLVideoElement): Rect {
       const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
-      const space = window.innerWidth <= 768 ? 16 : 3 * rem;
+      const space = window.innerWidth <= 768 || window.innerHeight <= 560 ? 8 : 3 * rem;
       const ratio = (video.videoWidth || video.width) / (video.videoHeight || video.height);
       const width = Math.min(window.innerWidth - 2 * space, (window.innerHeight - 2 * space) * ratio);
       const height = width / ratio;
@@ -501,9 +575,14 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     function placeZoomVideo(video: HTMLVideoElement) {
       const big = zoomRect(video);
       Object.assign(video.style, { left: `${big.left}px`, top: `${big.top}px`, width: `${big.width}px`, height: `${big.height}px` });
-      // Het paneel voor het geluid komt in de hoek rechtsonder van de video
+      // De bediening (afspelen, tijdlijn, geluid) en het kruisje staan langs de video. Is er onder en boven de video
+      // plaats genoeg, dan staan ze ernaast in het donker op de lichte achtergrond; anders liggen ze in wit over de video.
+      view.style.setProperty("--zoom-left", `${big.left}px`);
+      view.style.setProperty("--zoom-top", `${big.top}px`);
       view.style.setProperty("--zoom-right", `${window.innerWidth - big.left - big.width}px`);
       view.style.setProperty("--zoom-bottom", `${window.innerHeight - big.top - big.height}px`);
+      const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+      flag(view, "controls-outside", big.top >= 3.25 * rem);
       return big;
     }
 
@@ -529,15 +608,74 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
 
     // Geluid aan of uit. Geluid kan alleen in de grote weergave; terug in het project is hij altijd stil.
     // Het schuifje volgt mee: staat het geluid uit, dan staat het schuifje helemaal links.
-    function setSound(on: boolean) {
+    // chosen: jij koos het met de knop of het schuifje. Dat onthouden we voor de volgende keer.
+    function setSound(on: boolean, chosen = true) {
       const video = zoomLayer.querySelector("video");
       if (video) {
         if (on && video.volume === 0) video.volume = 1; // aanzetten met het volume op nul zou niets doen
         video.muted = !on;
       }
+      if (chosen && isZoomed()) soundChosen = on;
       setSoundState(on);
       setVolumeState(on && video ? Math.round(video.volume * 100) : 0);
     }
+
+    // ---------- Afspelen in de grote weergave ----------
+
+    // De tijdlijn volgt de video vloeiend (elk beeldje), de tijd ernaast vier keer per seconde
+    let progressFrame = 0;
+    const showProgress = () => {
+      const video = zoomLayer.querySelector("video");
+      const input = progressRef.current;
+      if (video && input && video.duration) {
+        const part = video.currentTime / video.duration;
+        input.value = String(Math.round(part * 1000));
+        input.style.setProperty("--progress", String(part));
+      }
+      progressFrame = isZoomed() ? requestAnimationFrame(showProgress) : 0;
+    };
+    const onTime = (event: Event) => {
+      const video = event.target as HTMLVideoElement;
+      setTime({ now: video.currentTime, total: video.duration || 0 });
+    };
+    const onPlayState = (event: Event) => setPlaying(!(event.target as HTMLVideoElement).paused);
+    const watchVideo = (video: HTMLVideoElement, on: boolean) => {
+      const method = on ? "addEventListener" : "removeEventListener";
+      video[method]("timeupdate", onTime);
+      video[method]("durationchange", onTime);
+      video[method]("play", onPlayState);
+      video[method]("pause", onPlayState);
+    };
+
+    function togglePlay() {
+      const video = zoomLayer.querySelector("video");
+      if (!video) return;
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+    }
+
+    function seek(part: number) {
+      const video = zoomLayer.querySelector("video");
+      if (!video || !video.duration) return;
+      video.currentTime = Math.max(0, Math.min(1, part)) * video.duration;
+    }
+
+    // Volledig scherm, alleen op een aanraakscherm (zie de CSS): op een gsm is de grote weergave niet groter dan het
+    // scherm breed is, en draai je je gsm, dan vult de video het hele scherm met de bediening van je toestel.
+    function fullscreen() {
+      const video = zoomLayer.querySelector("video") as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+      if (!video) return;
+      if (video.requestFullscreen) {
+        video.controls = true;
+        video.requestFullscreen().catch(() => { video.controls = false; });
+      } else video.webkitEnterFullscreen?.();
+    }
+    const onFullscreenChange = () => {
+      if (document.fullscreenElement) return;
+      const video = zoomLayer.querySelector("video");
+      if (video) video.controls = false;
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
 
     // Schuiven regelt hoe luid de video is. Helemaal naar links = geluid uit.
     function setVolume(level: number) {
@@ -550,28 +688,34 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       const video = hero.querySelector("video");
       if (!video || isZoomed()) return;
       zoomAnimation?.finish();
-      stopNudge(true);
 
       const small = hero.getBoundingClientRect();
       zoomLayer.hidden = false;
       zoomLayer.append(video); // verhuizen pauzeert een video, dus meteen weer starten
-      // Groot = met geluid. Dat mag van de browser, omdat je zelf net op de video klikte.
-      // Weigert een browser het toch, dan speelt de video stil verder en kun je de knop gebruiken.
-      setSound(true);
+      // Groot bekijk je de hele film: hij begint van voren, niet ergens halverwege de lus van de kaart.
+      if (video.currentTime > 0.5) video.currentTime = 0;
+      // Groot = stil, tenzij je eerder zelf het geluid aanzette. Weigert een browser het geluid toch, dan speelt de
+      // video stil verder en kun je de knop gebruiken.
+      flag(view, "zoomed", true);
+      setSound(soundChosen, false);
       video.play().catch(() => {
         if (!isZoomed() || video.parentElement !== zoomLayer) return;
-        setSound(false);
+        setSound(false, false);
         video.play().catch(() => {});
       });
+      watchVideo(video, true);
+      setPlaying(true);
+      setTime({ now: video.currentTime, total: video.duration || 0 });
       const big = placeZoomVideo(video);
       // Het paneel alleen bij een video die geluid heeft. Sommige browsers weten dat pas als de video speelt.
       const checkSound = () => flag(view, "has-sound", hasAudio(video));
       checkSound();
       video.addEventListener("timeupdate", checkSound, { once: true });
-      flag(view, "zoomed", true);
       // De pagina (met het kruisje erin) is nu vervaagd: dan kom je er met de Tab toets ook niet meer op
       setInert([page], true);
       zoomLayer.focus({ preventScroll: true });
+      cancelAnimationFrame(progressFrame);
+      progressFrame = requestAnimationFrame(showProgress);
 
       if (lessMotion) return;
       zoomAnimation = video.animate([heroLook(big, small), fullLook()], { duration: FLIGHT, easing: SPRING });
@@ -581,9 +725,12 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       if (!isZoomed()) return;
       const video = zoomLayer.querySelector("video");
       zoomAnimation?.finish();
-      setSound(false);
+      setSound(false, false);
       flag(view, "zoomed", false);
       setInert([page], false);
+      cancelAnimationFrame(progressFrame);
+      if (video) watchVideo(video, false);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       if (!video) {
         zoomLayer.hidden = true;
         return;
@@ -607,7 +754,12 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       zoomAnimation.onfinish = putBack;
     }
 
-    zoomLayer.addEventListener("click", zoomOut);
+    // Klik op de video: pauzeren of verder spelen. Klik ernaast: terug naar het project.
+    const onZoomClick = (event: MouseEvent) => {
+      if ((event.target as HTMLElement).tagName === "VIDEO") togglePlay();
+      else zoomOut();
+    };
+    zoomLayer.addEventListener("click", onZoomClick);
 
 
     // ---------- Proces: gestapeld ----------
@@ -697,7 +849,6 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     let wheelLast = -Infinity; // wanneer de vorige wielbeweging gebeurde
 
     const onWheel = (event: WheelEvent) => {
-      stopNudge(); // scrol je met een wiel, dan neem jij het over
       if (!page.hasAttribute("data-snapping") || event.ctrlKey || snapPoints.length === 0) return; // ctrl + wiel = inzoomen
       const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
       const started = event.timeStamp - wheelLast > 150; // na een pauze begint een nieuwe veeg
@@ -779,7 +930,6 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     const onScroll = () => {
       const scrolled = page.scrollTop > 0;
       flag(view, "scrolled", scrolled);
-      if (scrolled) stopNudge();
       // Onthouden op welke stap de pagina stilstaat (zie onResize). Niet terwijl het scherm net van formaat
       // veranderde: dan kloppen de plaatsen nog niet.
       if (!fitFrame && snapPoints.length > 0) {
@@ -790,69 +940,20 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     page.addEventListener("scroll", onScroll, { passive: true });
 
 
-    // ---------- Hint: de pagina schuift even ----------
+    // ---------- Naar het proces ----------
 
-    // Je ziet eerst alleen het project, en niets verraadt dat eronder het proces staat. Daarom schuift de inhoud
-    // kort na het openen vanzelf een stuk omhoog, tot je het begin van stap 1 ziet, en veert dan terug.
-    // Scrol je niet, dan gebeurt het na een paar seconden nog één keer. Zodra je zelf scrolt of het scherm aanraakt
-    // stopt het. Het is geen echt scrollen maar een verschuiving (transform): zo botst het niet met het vastklikken.
-    let nudgeTimers: number[] = [];
-    let nudgeMoves: Animation[] = [];
-
-    // Tijdens de hint zijn de vlakken van de stappen doorzichtig (zie data-clear in de CSS)
-    const clearPanels = (clear: boolean) => flag(process, "clear", clear);
-
-    // instant: meteen terug op zijn plek (bij het sluiten). Anders glijdt de inhoud kort terug, zodat het niet verspringt.
-    function stopNudge(instant = false) {
-      nudgeTimers.forEach((timer) => window.clearTimeout(timer));
-      nudgeTimers = [];
-      let back: Animation | null = null;
-      nudgeMoves.forEach((move) => {
-        const part = (move.effect as KeyframeEffect | null)?.target as HTMLElement | null;
-        if (!part) return;
-        const now = getComputedStyle(part).transform;
-        move.onfinish = null;
-        move.cancel();
-        if (!instant && now !== "none") back = part.animate([{ transform: now }, { transform: "none" }], { duration: SETTLE / 2, easing: STANDARD });
-      });
-      nudgeMoves = [];
-      // De stappen krijgen hun vlak terug: meteen als je echt scrolt, want dan moet een stap het project bedekken;
-      // anders pas als de inhoud weer op zijn plek staat
-      if (back && page.scrollTop === 0) (back as Animation).onfinish = () => clearPanels(false);
-      else clearPanels(false);
+    // "Process" onderaan het project: één klik (of tik) en je staat bij de eerste stap
+    function toProcess() {
+      if (process.hidden) return;
+      if (page.hasAttribute("data-snapping") && snapPoints.length > 1) {
+        snapIndex = 1;
+        snapBusyUntil = performance.now() + 650;
+        page.scrollTo({ top: snapPoints[1], behavior: lessMotion ? "instant" : "smooth" });
+        return;
+      }
+      const top = process.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - bar.offsetHeight;
+      page.scrollTo({ top, behavior: lessMotion ? "instant" : "smooth" });
     }
-
-    function nudge() {
-      nudgeMoves = [];
-      if (!isOpen() || isZoomed() || page.scrollTop > 0 || process.hidden) return;
-      const image = stage.querySelector("img");
-      if (!image) return;
-      const seen = visibleHeight();
-      const bottom = page.getBoundingClientRect().top + seen;
-      // Zo ver dat de bovenkant van het beeld van stap 1 goed in beeld komt, maar nooit meer dan een halve schermhoogte
-      const distance = Math.max(72, Math.min(seen * 0.45, image.getBoundingClientRect().top - bottom + seen * 0.1));
-      const frames: Keyframe[] = [
-        { transform: "translateY(0)", easing: "cubic-bezier(.65,0,.35,1)" },
-        { transform: `translateY(${-distance}px)`, offset: 0.4 },
-        { transform: `translateY(${-distance}px)`, offset: 0.58, easing: "cubic-bezier(.65,0,.35,1)" },
-        { transform: "translateY(0)" },
-      ];
-      // De inhoud verschuift, niet de vakken waar de pagina op vastklikt (het project en de ankers van het proces)
-      nudgeMoves = [hero, content(), stage].map((part) => part.animate(frames, { duration: 1700 }));
-      clearPanels(true);
-      nudgeMoves[0]!.onfinish = () => clearPanels(false);
-    }
-
-    function scheduleNudge() {
-      stopNudge(true);
-      if (lessMotion) return;
-      // Eerst komt de tekst van het project rustig binnen: pas daarna de hint
-      nudgeTimers = [window.setTimeout(nudge, 2400), window.setTimeout(nudge, 8000)];
-    }
-
-    // Raak je het scherm aan, dan neem jij het over
-    const onTouch = () => stopNudge();
-    page.addEventListener("touchstart", onTouch, { passive: true });
 
 
     // ---------- Klikken en toetsen ----------
@@ -874,11 +975,24 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
         else requestClose();
         return;
       }
-      // Pijltjes, Page Up/Down en spatie: één stap verder of terug
       const target = event.target as HTMLElement | null;
-      // Ook als het kruisje de focus heeft (dat is zo vlak na het openen): spatie scrolt dan, ze sluit het project niet.
-      // Sluiten doe je met Enter of Esc. Alleen op het grote beeld betekent spatie iets anders (de video groot zetten).
-      if (isZoomed() || !page.hasAttribute("data-snapping") || target === hero) return;
+      // Een knop, link of schuifje met de focus doet met spatie, Enter en pijltjes zijn eigen ding
+      if (target?.closest("button, a, input")) return;
+      // In de grote weergave: spatie pauzeert of speelt, pijltjes links en rechts springen 5 seconden
+      if (isZoomed()) {
+        const video = zoomLayer.querySelector("video");
+        if (event.key === " ") {
+          event.preventDefault();
+          togglePlay();
+        } else if (video && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+          event.preventDefault();
+          video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + (event.key === "ArrowLeft" ? -5 : 5)));
+        }
+        return;
+      }
+      // Pijltjes, Page Up/Down en spatie: één stap verder of terug.
+      // Op het grote beeld betekent spatie iets anders (de video groot zetten).
+      if (!page.hasAttribute("data-snapping") || target === hero) return;
       // Home en End: naar het project zelf of naar de laatste stap, in elke browser hetzelfde
       if (event.key === "Home" || event.key === "End") {
         event.preventDefault();
@@ -895,11 +1009,12 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
     };
     document.addEventListener("keydown", onKey);
 
-    engineRef.current = { open, requestClose, zoomIn, zoomOut, setSound, setVolume };
+    engineRef.current = { open, requestClose, switchTo, toProcess, zoomIn, zoomOut, togglePlay, seek, fullscreen, setSound, setVolume };
 
     return () => {
       // De pagina verdwijnt (je gaat naar Me of Contact): alles terug op zijn plek
-      stopNudge(true);
+      cancelAnimationFrame(linkedFrame);
+      cancelAnimationFrame(progressFrame);
       landHero?.();
       if (isOpen()) {
         const video = hero.querySelector("video") ?? zoomLayer.querySelector("video");
@@ -920,53 +1035,80 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       window.removeEventListener("popstate", onPopState);
       page.removeEventListener("wheel", onWheel);
       page.removeEventListener("scroll", onScroll);
-      page.removeEventListener("touchstart", onTouch);
       hero.removeEventListener("click", zoomIn);
       hero.removeEventListener("keydown", onHeroKey);
-      zoomLayer.removeEventListener("click", zoomOut);
+      zoomLayer.removeEventListener("click", onZoomClick);
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
       document.removeEventListener("keydown", onKey);
       engineRef.current = null;
     };
   }, []);
 
   const project = projects[current]!;
+  const next = projects[(current + 1) % projects.length]!;
   return (
-    <div ref={viewRef} className={styles.project} role="dialog" aria-modal="true" aria-label={project.title}>
-      {/* Geluid: in de hoek rechtsonder van de grote video, een wit icoon in dezelfde stijl als het kruisje.
-          Verschijnt alleen als de video groot staat en geluid heeft. Met een muis groeit links van het icoon een
-          dun schuifje voor het volume; op een gsm regel je het volume met de knoppen van je toestel. */}
-      <div className={styles.audio}>
+    <div ref={viewRef} className={styles.project} role="dialog" aria-modal="true" aria-label={project.title} tabIndex={-1}>
+      {/* De grote weergave: de video zelf (in .zoom, onderaan), daaronder de bediening en rechtsboven een kruisje.
+          Wit over de video als er rond de video geen plaats is (gsm liggend), anders donker ernaast. */}
+      <div className={styles.controls}>
+        <button type="button" className={styles.control} aria-label={playing ? "Pause" : "Play"} onClick={() => engineRef.current?.togglePlay()}>
+          {playing ? <Pause aria-hidden="true" strokeWidth={1.75} /> : <Play aria-hidden="true" strokeWidth={1.75} />}
+        </button>
         <input
-          className={styles.volume}
+          ref={progressRef}
+          className={styles.progress}
           type="range"
           min={0}
-          max={1}
-          step={0.01}
-          value={volume / 100}
-          aria-label="Volume"
-          style={{ "--volume": volume / 100 } as CSSProperties}
-          onChange={(event) => engineRef.current?.setVolume(Number(event.target.value) * 100)}
+          max={1000}
+          step={1}
+          defaultValue={0}
+          aria-label="Position in the video"
+          aria-valuetext={`${clock(time.now)} of ${clock(time.total)}`}
+          onInput={(event) => engineRef.current?.seek(Number(event.currentTarget.value) / 1000)}
         />
-        <button type="button" className={styles.sound} aria-label="Sound" aria-pressed={sound} onClick={() => engineRef.current?.setSound(!sound)}>
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 7.75h2.75L10 4.25v11.5l-4.25-3.5H3z" />
-            {/* Eén icoon tegelijk: golfjes (geluid aan) of een kruisje naast de luidspreker (geluid uit) */}
-            {sound ? <path d="M12.75 7.5a3.5 3.5 0 0 1 0 5M15 5.25a6.75 6.75 0 0 1 0 9.5" /> : <path d="M13.25 8l4 4M17.25 8l-4 4" />}
-          </svg>
+        <span className={styles.time} aria-hidden="true">{clock(time.now)} / {clock(time.total)}</span>
+        {/* Geluid: verschijnt alleen als de video geluid heeft. Met een muis staat links van het icoon een dun schuifje
+            voor het volume; op een gsm regel je het volume met de knoppen van je toestel. */}
+        <div className={styles.audio}>
+          <input
+            className={styles.volume}
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={volume / 100}
+            aria-label="Volume"
+            style={{ "--volume": volume / 100 } as CSSProperties}
+            onChange={(event) => engineRef.current?.setVolume(Number(event.target.value) * 100)}
+          />
+          <button type="button" className={`${styles.control} ${styles.sound}`} aria-label="Sound" aria-pressed={sound} onClick={() => engineRef.current?.setSound(!sound)}>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 7.75h2.75L10 4.25v11.5l-4.25-3.5H3z" />
+              {/* Eén icoon tegelijk: golfjes (geluid aan) of een kruisje naast de luidspreker (geluid uit) */}
+              {sound ? <path d="M12.75 7.5a3.5 3.5 0 0 1 0 5M15 5.25a6.75 6.75 0 0 1 0 9.5" /> : <path d="M13.25 8l4 4M17.25 8l-4 4" />}
+            </svg>
+          </button>
+        </div>
+        <button type="button" className={`${styles.control} ${styles.full}`} aria-label="Full screen" onClick={() => engineRef.current?.fullscreen()}>
+          <Maximize aria-hidden="true" strokeWidth={1.75} />
         </button>
       </div>
+      <button type="button" className={`${styles.control} ${styles.zoomClose}`} aria-label="Close video" onClick={() => engineRef.current?.zoomOut()}>
+        <X aria-hidden="true" strokeWidth={1.75} />
+      </button>
 
       <div ref={pageRef} className={styles.page}>
         {/* De bovenste rij: het kruisje. Scrolt de pagina, dan blijft de rij bovenaan staan
             en schuift het beeld eronderdoor. */}
         <div ref={barRef} className={styles.bar}>
           <Button ref={closeRef} className={styles.close} variant="ghost" aria-label="Close project" onClick={() => engineRef.current?.requestClose()}>
-            <X size={20} strokeWidth={1.75} aria-hidden="true" />
+            <X aria-hidden="true" strokeWidth={1.75} />
           </Button>
         </div>
 
         <div ref={introRef} className={styles.intro}>
-          <div ref={heroRef} className={styles.hero} data-project-hero="" role="button" tabIndex={0} aria-label="Enlarge video" />
+          {/* Het teken in de hoek zegt dat je het beeld groot kunt zetten (bij "minder beweging": dat het een film is) */}
+          <div ref={heroRef} className={styles.hero} data-project-hero="" role="button" tabIndex={0} aria-label="Watch the video large" />
 
           <div ref={contentRef} key={opened} className={styles.content}>
             <TextReveal as="h2" text={project.title} delay={0.3} className={styles.title} />
@@ -982,24 +1124,41 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
               </dl>
             </div>
           </div>
+
+          {/* De wijzer naar het proces: staat stil onderaan het eerste scherm en verdwijnt zodra je scrolt */}
+          {project.steps.length > 0 ? (
+            <button key={`cue-${opened}`} type="button" className={`${styles.cue} piece`} style={{ "--piece-wait": "440ms", "--piece": 6 } as CSSProperties} onClick={() => engineRef.current?.toProcess()}>
+              Process <ArrowDown aria-hidden="true" strokeWidth={1.75} />
+            </button>
+          ) : null}
         </div>
 
-        {/* Onder het project: hoe het gemaakt is. Verborgen bij een project zonder proces. */}
+        {/* Onder het project: hoe het gemaakt is, en tot slot het volgende project. Verborgen bij een project zonder proces. */}
         <section ref={processRef} className={styles.process} aria-label="Process" hidden={project.steps.length === 0}>
           <div ref={stageRef} className={styles.stage}>
-            {project.steps.map((step, index) => <Step key={`${project.slug}-${index}`} step={step} number={index + 1} scroller={pageRef} />)}
+            {project.steps.map((step, index) => <Step key={`${project.slug}-${index}`} step={step} number={index + 1} total={project.steps.length} scroller={pageRef} />)}
+            {projects.length > 1 ? (
+              <div className={`${styles.step} ${styles.end}`} data-step="">
+                <button type="button" className={styles.next} onClick={() => engineRef.current?.switchTo((current + 1) % projects.length)}>
+                  <img src={next.video.poster} alt="" width={next.video.width} height={next.video.height} loading="lazy" decoding="async" style={{ "--next-ratio": next.video.width / next.video.height } as CSSProperties} />
+                  <span className={styles.nextTitle}>{next.title}</span>
+                  <span className={styles.nextLabel}>Next project <ArrowRight aria-hidden="true" strokeWidth={1.75} /></span>
+                </button>
+                <Link className={styles.contactLink} href="/contact">Get in touch</Link>
+              </div>
+            ) : null}
           </div>
         </section>
       </div>
 
       {/* De laag waarin de video groot staat */}
-      <div ref={zoomRef} className={styles.zoom} hidden tabIndex={-1} />
+      <div ref={zoomRef} className={styles.zoom} hidden tabIndex={-1} role="group" aria-label={`${project.title}, video`} />
     </div>
   );
 }
 
 /** Eén stap van het proces: groot beeld en tekst ernaast. De tekst komt binnen zodra de stap in beeld schuift. */
-function Step({ step, number, scroller }: { step: ProjectStep; number: number; scroller: React.RefObject<HTMLDivElement | null> }) {
+function Step({ step, number, total, scroller }: { step: ProjectStep; number: number; total: number; scroller: React.RefObject<HTMLDivElement | null> }) {
   const textRef = useRef<HTMLDivElement>(null);
   // De tekst komt binnen zodra de helft ervan in beeld is, en begint pas opnieuw nadat de stap helemaal uit beeld
   // is geweest. Zo verdwijnt of herbegint ze nooit terwijl je ze ziet, ook niet als je met je vinger heen en weer
@@ -1038,7 +1197,7 @@ function Step({ step, number, scroller }: { step: ProjectStep; number: number; s
         <TextReveal as="h3" text={step.title} className={styles.stepTitle} />
         <p className={styles.stepBody}>{step.text}</p>
         <dl className={styles.info}>
-          <div><dt>Step</dt><dd>{String(number).padStart(2, "0")}</dd></div>
+          <div><dt>Step</dt><dd>{String(number).padStart(2, "0")} / {String(total).padStart(2, "0")}</dd></div>
           <div><dt>Tools</dt><dd>{step.tools}</dd></div>
         </dl>
       </div>

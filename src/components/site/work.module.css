@@ -8,11 +8,20 @@
   min-width: 0;
   padding-block: var(--content-top);
 
-  /* De kaart is nooit breder dan 840 px, en past altijd in de hoogte van het scherm:
-     394 is alles behalve het beeld (menu, titel, bolletjes en witruimte). Het beeld is 3:2. */
-  --card-width: min(calc(840 * var(--u)), 50vw, (100svh - calc(394 * var(--u))) * 1.5);
+  /* De kaart is nooit breder dan 840 px, en past altijd in de hoogte van het scherm. Van de hoogte gaat af wat
+     niet het beeld is: de witruimte boven en onder (2 x --content-top, die krimpt mee op een laag scherm) en 230 voor
+     menu, titel en bolletjes. Zo krijgt het beeld op een laptop met een lage browser zoveel plaats als er is,
+     in plaats van een vaste 394 die het op een laag scherm tot een postzegel maakte. Het beeld is 3:2. */
+  --card-width: min(calc(840 * var(--u)), 50vw, (100svh - 2 * var(--content-top) - calc(230 * var(--u))) * 1.5);
   --card-ratio: 3 / 2;
   --card-gap: calc(48 * var(--u));
+}
+
+/* Je naam en wat je doet. Op een groot scherm staan die in het menu linksboven (zie header.module.css): daar is
+   deze titel alleen voor Google en schermlezers. Op een gsm rechtop is er naast het menu geen plaats, dan staat
+   hij zichtbaar onder de bolletjes (zie onderaan). */
+.name {
+  order: 1;
 }
 
 /* De rij met kaarten. Scrollen doet de browser zelf: met je trackpad of je vinger.
@@ -52,6 +61,14 @@
   scroll-snap-align: center;
 }
 
+/* Hoe dicht een kaart bij het midden staat: 1 in het midden, 0 een kaart verder. Geregistreerd als getal, zodat de
+   browser het vloeiend kan animeren. De kaart schaalt en vervaagt ermee, en de tekst eronder ook (zie .title). */
+@property --focus {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 /* De kaart in het midden is groot, de buren kleiner en vager.
    De browser koppelt deze animatie zelf aan het scrollen van de rij (view timeline).
    Dat draait buiten JavaScript om, op de grafische kaart: vloeiend, ook bij heel snel scrollen.
@@ -68,14 +85,23 @@
 @keyframes card-focus {
   0%,
   100% {
-    scale: 0.9;
-    opacity: 0.4;
+    --focus: 0;
   }
 
   50% {
-    scale: 1;
-    opacity: 1;
+    --focus: 1;
   }
+}
+
+.card {
+  scale: calc(0.9 + 0.1 * var(--focus));
+  opacity: calc(0.4 + 0.6 * var(--focus));
+}
+
+/* De tekst onder een kaart opzij verdwijnt helemaal: anders snijdt de rand van het scherm ze doormidden
+   ("...Visualiser") of zweeft er een los jaartal. Van de buren zie je alleen het beeld. */
+.card > :not(.media) {
+  opacity: clamp(0, var(--focus) * 2.5 - 1.5, 1);
 }
 
 .media {
@@ -110,6 +136,7 @@
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
+  text-align: start;   /* een knop zet zijn tekst anders in het midden: een lange titel op twee regels hoort links */
   cursor: pointer;
 }
 
@@ -117,6 +144,55 @@
   content: "";
   position: absolute;
   inset: 0;
+}
+
+/* Met de Tab toets: de ring staat rond het beeld van de kaart, niet rond de titel alleen.
+   Een browser die :has() niet kent, houdt gewoon de ring rond de titel. */
+@supports selector(:has(*)) {
+  .open {
+    --focus-outline: transparent;
+  }
+
+  .card:has(.open:focus-visible) .media {
+    outline: 2px solid color-mix(in oklab, var(--accent-strong) 72%, transparent);
+    outline-offset: 3px;
+  }
+}
+
+/* Met de muis: het beeld komt een fractie naar je toe, zo weet je dat je de kaart kunt openen */
+@media (hover: hover) and (pointer: fine) {
+  .media video {
+    transition: scale var(--duration-spring) var(--ease-standard);
+  }
+
+  .card:has(.open:hover) .media video {
+    scale: 1.03;
+  }
+
+  .grid[data-dragging] .media video {
+    scale: 1;
+  }
+}
+
+/* Met "minder beweging" spelen de video's niet en zie je alleen het eerste beeld. Een klein afspeelteken in de hoek
+   zegt dat het een film is: open je het project, dan speelt hij als je op het beeld klikt. */
+@media (prefers-reduced-motion: reduce) {
+  .media {
+    position: relative;
+  }
+
+  .media::after {
+    content: "";
+    position: absolute;
+    right: calc(14 * var(--u));
+    bottom: calc(14 * var(--u));
+    width: calc(28 * var(--u));
+    height: calc(28 * var(--u));
+    background: var(--neutral-0);
+    filter: drop-shadow(0 1px 3px oklch(15% 0 0 / 0.55));
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l10.5-6.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+    pointer-events: none;
+  }
 }
 
 .year,
@@ -127,17 +203,6 @@
 .kind {
   grid-column: 1 / -1;
   margin-top: var(--space-1);
-}
-
-/* "Coming soon": ziet eruit als een kaart, maar je kunt hem niet openen */
-.soon {
-  display: grid;
-  place-items: center;
-  color: var(--text-muted);
-}
-
-.card[data-soon] .title {
-  color: var(--text-secondary);
 }
 
 /* De kaart in het midden komt stuk voor stuk binnen (beeld, titel en jaar, soort project),
@@ -159,34 +224,71 @@
   --piece: 2;
 }
 
-/* Onder de carrousel: de bolletjes */
+/* Onder de carrousel: de bolletjes. Ze liggen boven de rij met kaarten: die heeft onderaan wat extra ruimte
+   (padding-bottom) die anders over het bovenste stukje van de bolletjes valt. */
 .dots {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: none;
   justify-content: center;
-  margin-top: calc(32 * var(--u));
+  margin-top: calc(28 * var(--u));
   margin-bottom: auto;
 }
 
-/* Het actieve bolletje wordt een streepje.
-   De padding maakt de knop groter om op te klikken, zonder dat je het ziet. */
+/* De knop is 24 px (groot genoeg om te raken), het bolletje erin 8 px. Het actieve bolletje wordt een streepje.
+   De kleur zit op het bolletje zelf en niet op de knop: zo blijft de focusring van de knop altijd goed zichtbaar.
+   Het grijs ligt tussen --neutral-6 en --neutral-7 en haalt 3:1 tegen de achtergrond, genoeg voor een bedieningselement. */
 .dot {
-  width: calc(22 * var(--u));
-  height: calc(22 * var(--u));
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
   border: 0;
   border-radius: var(--radius-pill);
-  padding: calc(8 * var(--u));
-  background: var(--foreground);
-  background-clip: content-box;
-  opacity: 0.2;
+  padding: 0;
+  background: none;
   cursor: pointer;
-  transition: width var(--duration-considered) var(--ease-standard), opacity var(--duration-considered) var(--ease-standard);
+  transition: width var(--duration-considered) var(--ease-standard);
+}
+
+.dot::before {
+  content: "";
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--neutral-7) 60%, var(--neutral-6));
+  transition: width var(--duration-considered) var(--ease-standard), background-color var(--duration-considered) var(--ease-standard);
 }
 
 /* aria-current: zo hoort ook een schermlezer welk bolletje actief is */
 .dot[aria-current="true"] {
-  width: calc(40 * var(--u));
-  opacity: 1;
+  width: calc(44 * var(--u));
+}
+
+.dot[aria-current="true"]::before {
+  width: calc(28 * var(--u));
+  background: var(--foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dot:hover::before {
+    background: var(--text-secondary);
+  }
+
+  .dot[aria-current="true"]:hover::before {
+    background: var(--foreground);
+  }
+}
+
+/* Met je vinger: het vlak waar je op tikt is 44 px hoog. Je ziet er niets van. */
+@media (pointer: coarse) {
+  .dot::after {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -205,7 +307,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dot {
+  .dot,
+  .dot::before {
     transition: none;
   }
 }
@@ -231,9 +334,19 @@
 /* Gsm rechtop: smallere kaarten met staande beelden (4:5, dus de breedte is 0.8 keer de hoogte).
    Is je scherm laag, dan wordt de kaart kleiner, zodat alles past zonder te scrollen:
    178px is alles behalve het beeld (menu, titel, jaar, bolletjes). */
+/* Staande tablet: dezelfde staande kaart als op een gsm, maar met de letters van de computer. Zonder dit kreeg
+   een iPad rechtop een klein liggend kaartje met een lege halve pagina erboven en eronder. */
+@media (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
+  .page {
+    --card-width: min(72vw, (100svh - 2 * var(--content-top) - calc(230 * var(--u))) * 0.8);
+    --card-ratio: 4 / 5;
+  }
+}
+
 @media (max-width: 768px) {
   .page {
-    --card-width: min(78vw, (100svh - 178px - 2 * var(--content-top)) * 0.8);
+    /* 244px is alles behalve het beeld: menu, titel, jaar, bolletjes en je naam eronder */
+    --card-width: min(78vw, (100svh - 244px - 2 * var(--content-top)) * 0.8);
     --card-ratio: 4 / 5;
     --card-gap: 16px;
   }
@@ -252,7 +365,38 @@
   }
 
   .dots {
+    margin-top: 20px;
+  }
+}
+
+/* Gsm rechtop: je naam en wat je doet, rustig onder de bolletjes, op twee regels zoals linksboven op een groot scherm.
+   De bolletjes en de naam staan samen: de vrije ruimte gaat eronder, niet ertussen. */
+@media (max-width: 768px) and (orientation: portrait) {
+  .dots {
+    margin-bottom: 0;
+  }
+
+  .name {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
     margin-top: 24px;
+    margin-bottom: auto;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .name span:first-child {
+    color: var(--foreground);
+    font-size: var(--text-base);
+    font-weight: 500;
   }
 }
 
