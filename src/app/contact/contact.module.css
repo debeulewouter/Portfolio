@@ -65,6 +65,19 @@
   transition: text-decoration-color var(--duration-fast) var(--ease-standard);
 }
 
+/* Met je vinger: het adres is één regel tekst, het vlak waar je op tikt is minstens 44px hoog */
+@media (pointer: coarse) {
+  .mail {
+    position: relative;
+  }
+
+  .mail::after {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+  }
+}
+
 /* Alleen met een muis: op een touchscherm blijft :hover hangen na een tik */
 @media (hover: hover) and (pointer: fine) {
   .mail:hover {

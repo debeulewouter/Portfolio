@@ -184,6 +184,19 @@
 }
 
 /* aria-current: zo hoort ook een schermlezer welk bolletje actief is */
+/* Met je vinger: het bolletje is 22px hoog, het vlak waar je op tikt 44px. Je ziet er niets van. */
+@media (pointer: coarse) {
+  .dot {
+    position: relative;
+  }
+
+  .dot::after {
+    content: "";
+    position: absolute;
+    inset: -11px 0;
+  }
+}
+
 .dot[aria-current="true"] {
   width: calc(40 * var(--u));
   opacity: 1;
@@ -214,6 +227,20 @@
   /* Met de muis kun je de carrousel slepen */
   .grid {
     cursor: grab;
+  }
+
+  /* Wijs je een project aan, dan zoomt het beeld heel licht in binnen zijn kader: je ziet dat je erop kunt klikken.
+     Niet tijdens het slepen en niet bij "Coming soon". */
+  .media video {
+    transition: scale var(--duration-considered) var(--ease-standard);
+  }
+
+  .card:not([data-soon]):hover .media video {
+    scale: 1.025;
+  }
+
+  .grid[data-dragging] .card:hover .media video {
+    scale: 1;
   }
 }
 

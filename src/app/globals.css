@@ -96,6 +96,25 @@ video {
 }
 
 /* Tekst die je niet ziet, maar die Google en schermlezers wel lezen (bv. de titel van Work) */
+/* Onzichtbaar tot je met Tab op de pagina komt: dan verschijnt hij linksboven, boven het menu */
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 100;
+  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-4);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  translate: 0 calc(-100% - var(--space-4));
+}
+
+.skip-link:focus-visible {
+  translate: 0 0;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -174,4 +193,9 @@ body[data-project-open] {
    Nieuwe achtergrondvideo? Dan moet deze lange regel opnieuw gemaakt worden uit het eerste beeld. */
 :root {
   --backdrop-start: url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/wAALCABsAMABAREA/8QAGwABAQEBAQEBAQAAAAAAAAAAAAUEAwEGAgn/xAAmEAACAQUAAgIBBQEAAAAAAAAAAQMCBBEhMUFxBVESEzJhgaEi/9oACAEBAAA/AP6D/H9R9T8bRpei7AsJHYAAAAHlXDNNpE27rJN5IvtEO9n28Ei5mqfWTpq+4M1VbZ+VUdomULV/6fR/H+D6j4+jCRchSVC9HQAAAAHj2Zp6fKJd2Qr1veyFeN5eyTcvDezBI3lnFvIO0XWUrRPPD6j46P8Ab7Pp7Cn/AJRZi4fsAAAAA5yU5RKu4spshXsfT5+8oeWyRc0P8v6MMtG8nF0ntNLNEMecFSzj2j6uxj4fQ2VOl7KsfD9gAAAAHlSymjDdUZWCFexaZ8/exLawSLmLOzBLE08nH8Fnh7TF9Gm3hy/RVtIdo+ps6MJFu0p5oox+DoAAAAAePhjuPPoj/ILX9EC9p9Ei4pWWYZaM8ycf0zrFCl01wRYawVLaHOj6K3p2kVbc3x+zqAAAAAePhhu6ukW8kzl6Id3XslT/ALmjLUsM/J1ijNtvHnGipax48dK9v4KcJujqyd08rJ6AAAADnK8Jku7l099Id5PprJHuZXt/yTpa222zhV0U9O8RvgpSx7KVt4KMFWWUIKmboqzTQzoAAAADNPVhP+SRdvREvfJIuO/2YpTgfqnp3iN0Lw8ZZRgqSxs128uyjBJxm+Gs2UPeTtSz0AAAHlXDJcU/ySrqnpIuo+pkmePL34MU1GHj7MrTTPaenairDNcdfk3QSaR3glyUreTSyynA3hG+LOFk70H7AAAB5VwzzU6J9zHlZJd1D5JVxA9snTxMxyU42cxTUd45MGuGbG1w1W1e0VrR6RXt9pFCGnWfs00rCPQAAADjJTlYMstGnpk65j6S7mNJ6XSXcR4ZPnpw/ZkqeHhH4/On7P3TXjzo0wSbxnTN1o+FyyWl7LdrRpIoxUNI6gAAAA/FZmm4YLla9ku5RIun5JdxVswy14ODrP1RJhmuCrL0ypY7wfQ2FD/Gkv21GFk20rCPQAAAAcq6jLNXsn3UpJu7hJYyRrybzkkzy4zswySHJ1Nn7or8M229a1l8LVh1H03x37aS9bpYwaQAAAAePhxr0mzDO3/pMuqmvJEvKnlEi8b+yXO3vZkb02c22+nSNt9N9s2f/9k=");
+}
+
+/* De skip-link zet de focus op de inhoud: daar hoort geen rand omheen */
+main:focus {
+  outline: none;
 }

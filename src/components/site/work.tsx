@@ -223,7 +223,7 @@ export function Work() {
 
   return (
     <>
-      <main className={styles.page}>
+      <main id="main" tabIndex={-1} className={styles.page}>
         {/* De titel van de pagina: onzichtbaar, maar Google en schermlezers weten zo waar deze pagina over gaat */}
         <h1 className="visually-hidden">Work by Wouter De Beule</h1>
 

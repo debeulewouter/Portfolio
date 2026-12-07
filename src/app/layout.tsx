@@ -36,6 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-arc-density="comfortable" className={`${inter.variable} ${geist.variable}`}>
       <body>
+        {/* Wie met het toetsenbord werkt, komt eerst hierop uit en springt zo meteen naar de inhoud */}
+        <a className="skip-link" href="#main">Skip to content</a>
         <Backdrop />
         <Header />
         {children}

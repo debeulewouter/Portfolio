@@ -18,7 +18,7 @@ const piece = (place: number) => ({ "--piece": place }) as React.CSSProperties;
 
 export default function Contact() {
   return (
-    <main className={styles.page}>
+    <main id="main" tabIndex={-1} className={styles.page}>
       <section className={styles.contact}>
         <div className={styles.head}>
           <TextReveal as="h1" text="Let’s work together" delay={0.08} className={styles.title} />

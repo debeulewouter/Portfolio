@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function Me() {
   return (
-    <main className={styles.page}>
+    <main id="main" tabIndex={-1} className={styles.page}>
       <StructuredData data={profileData} />
       <section className={styles.me}>
         {/* Je foto. width en height = de echte maat, zo houdt de browser meteen plaats vrij en springt de tekst
