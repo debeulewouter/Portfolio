@@ -4,7 +4,7 @@ import { StructuredData } from "@/components/site/structured-data";
 import { profileData, share } from "@/lib/site";
 import styles from "./me.module.css";
 
-const description = "Wouter De Beule is a motion designer studying Graphic and Digital Media at Artesis Plantijn Hogeschool in Antwerp. Visuals that feel alive and tell a story.";
+const description = "I’m Wouter De Beule, a motion designer studying Graphic and Digital Media at Artesis Plantijn Hogeschool in Antwerp. I make 3D animation and motion graphics that tell a story.";
 
 // In Google heet deze pagina "About": "Me" zegt daar te weinig. In je menu blijft ze gewoon Me.
 export const metadata: Metadata = {
@@ -30,10 +30,10 @@ export default function Me() {
         <div className={styles.text}>
           <TextReveal as="h1" text="Hi, I’m Wouter" delay={0.16} className={styles.title} />
           <p className={`${styles.intro} piece`} style={{ "--piece": 3 } as React.CSSProperties}>
-            I’m a&nbsp;motion designer who loves bringing ideas to life through movement.
-            I’m all about visuals that feel alive and tell a&nbsp;story. I’m currently studying
-            Graphic and Digital&nbsp;Media at Artesis Plantijn Hogeschool in&nbsp;Antwerp,
-            where I’m always experimenting, learning and finding new ways to&nbsp;grow.
+            I’m a&nbsp;motion designer. I like turning an idea into movement,
+            and I want my visuals to tell a&nbsp;story. I study Graphic and Digital&nbsp;Media
+            at Artesis Plantijn Hogeschool in&nbsp;Antwerp, where I spend a&nbsp;lot of my
+            time&nbsp;experimenting.
           </p>
         </div>
       </section>

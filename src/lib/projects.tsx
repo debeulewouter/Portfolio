@@ -98,7 +98,7 @@ export const projects: Project[] = [
         ...step("01", 3, "2026-11-29d", square),
         alt: "Raw Redshift render of the particle letter",
         title: "Colour from the simulation",
-        text: "A Color Mapper gives every particle a value; in Redshift a ramp turns it into teal, yellow and red. A studio HDRI and area lights do the rest.",
+        text: "A Color Mapper gives every particle a value; in Redshift a ramp turns it into teal, yellow and red. The light comes from a studio HDRI and area lights.",
         tools: "Redshift",
       },
       {
@@ -194,7 +194,7 @@ export const projects: Project[] = [
       {
         ...step("03", 3, "2026-11-29d", wide),
         alt: "Niagara particle system with the dust emitter",
-        title: "A little more magic",
+        title: "Glow, spores and dust",
         text: "Six glow lights follow the growth. In Niagara, spores rise from the mushrooms next to dust in the moonbeam.",
         tools: "Niagara, point lights",
       },
