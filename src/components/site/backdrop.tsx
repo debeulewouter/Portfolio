@@ -2,48 +2,59 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { BACKDROP } from "@/lib/projects";
-import { backdropHeld, registerBackdrop } from "@/lib/backdrop";
-import { fillVideoStore, localUrl } from "@/lib/video-store";
+import { registerBackdrop } from "@/lib/backdrop";
+import { createAurora, type BackdropHandle } from "@/lib/aurora";
+import { fillVideoStore } from "@/lib/video-store";
 import { pageOf } from "@/lib/routes";
 import styles from "./backdrop.module.css";
 
+// Hoe sterk de kleur is (0 tot 1). Op Work zachter: daar spelen je eigen video's.
+const INTENSITY = 0.45;
+const INTENSITY_SOFT = 0.25;
+
+// De vijf kleuren van de aurora, van de ene band naar de volgende: blauw, paars, koraal, perzik, mint
+const COLORS = ["#6c8dff", "#b07cff", "#ff8a7a", "#ffc58a", "#5ccfc4"].map((hex) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255),
+);
+
 /**
- * De bewegende achtergrond: een kleine video met grote, trage lichtgrijze vlakken achter alles, met een laagje
- * fijne filmkorrel erover. De video is zo zacht dat hij maar 192 pixels breed hoeft te zijn: de browser hoeft niets
- * te vervagen. De korrel is een klein beeld dat zich herhaalt (zie backdrop.module.css).
- * Alles staat in de layout en blijft dus gewoon doorlopen als je van pagina wisselt.
+ * De bewegende achtergrond: zachte kleurbanden die traag golven (een aurora) en rond de muis of je vinger wat
+ * meebuigen, met een laagje fijne filmkorrel erover. Alles wordt op de grafische kaart getekend (zie lib/aurora.ts):
+ * geen video om te downloaden. Alles staat in de layout en loopt dus gewoon door als je van pagina wisselt.
  */
 export function Backdrop() {
-  const ref = useRef<HTMLVideoElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const aurora = useRef<BackdropHandle | null>(null);
   const page = pageOf(usePathname());
+  const soft = page === "work";
 
   useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    // Bij "minder beweging" blijft het eerste beeld staan
+    const canvas = ref.current;
+    if (!canvas) return;
+    // Bij "minder beweging" één stil beeld
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    registerBackdrop(video, !still);
-    let cancelled = false;
+    // Pas na de eerste tekenbeurt: de pagina zelf gaat voor
+    let handle: BackdropHandle | null = null;
+    const id = window.requestAnimationFrame(() => {
+      handle = createAurora(canvas, { intensity: soft ? INTENSITY_SOFT : INTENSITY, still, colors: COLORS });
+      if (!handle) return;
+      aurora.current = handle;
+      canvas.dataset.ready = "";
+      registerBackdrop(handle);
+    });
 
-    // Start de achtergrond pas terwijl er een project open staat? Dan meteen weer stil.
-    const onPlay = () => { if (backdropHeld()) video.pause(); };
-    video.addEventListener("play", onPlay);
-
-    // Van de schijf als hij daar bewaard is (zie lib/video-store.ts), anders van het internet
-    if (!still) {
-      localUrl(BACKDROP).then((local) => {
-        if (cancelled) return;
-        video.src = local || BACKDROP;
-        video.play().catch(() => {});
-      });
-    }
     return () => {
-      cancelled = true;
-      video.removeEventListener("play", onPlay);
+      window.cancelAnimationFrame(id);
       registerBackdrop(null);
+      handle?.destroy();
+      aurora.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    aurora.current?.setIntensity(soft ? INTENSITY_SOFT : INTENSITY);
+  }, [soft]);
 
   // Video's op de achtergrond bewaren, pas als de pagina zelf helemaal geladen is zodat het niets in de weg zit
   useEffect(() => {
@@ -56,12 +67,10 @@ export function Backdrop() {
     return () => window.removeEventListener("load", fill);
   }, [page]);
 
-  // Op Work zachter: daar spelen je eigen video's, en de kaarten opzij zijn half doorzichtig
-  const soft = page === "work" || undefined;
   return (
     <>
-      <video ref={ref} className={styles.backdrop} data-soft={soft} muted loop playsInline disablePictureInPicture aria-hidden="true" tabIndex={-1} />
-      <div className={styles.grain} data-soft={soft} aria-hidden="true" />
+      <canvas ref={ref} className={styles.backdrop} aria-hidden="true" tabIndex={-1} />
+      <div className={styles.grain} data-soft={soft || undefined} aria-hidden="true" />
     </>
   );
 }

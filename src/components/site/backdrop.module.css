@@ -1,36 +1,22 @@
-/* De video ligt achter alles en vult het scherm.
-   opacity: hoe sterk de grijze vlakken zijn. 1 = zoals in het bestand, lager = lichter.
-   background: het beeld dat je ziet zolang de video zelf nog geen beeld heeft (--backdrop-start in globals.css). */
+/* De aurora (een canvas) ligt achter alles en vult het scherm. Hij verschijnt zacht zodra hij klaar is. */
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
+  display: block;
   width: 100%;
   height: 100%;
-  max-width: none;
-  object-fit: cover;
-  background: var(--backdrop-start) center / cover no-repeat;
-  opacity: 0.8;
+  opacity: 0;
   pointer-events: none;
   transition: opacity var(--duration-considered) var(--ease-standard);
 }
 
-/* Kom je van een pagina met een andere sterkte, dan gaat de video er zacht naartoe in plaats van te verspringen */
-.backdrop[data-soft] {
-  opacity: 0.3;
-}
-
-/* Een rechtopstaand scherm toont maar een smalle strook van de video. In het midden is die bijna altijd wit,
-   dus daar schuift het beeld op naar rechts, waar evenveel licht en grijs door elkaar bewegen als op een breed scherm. */
-@media (orientation: portrait) {
-  .backdrop {
-    object-position: 75% 50%;
-    background-position: 75% 50%;
-  }
+.backdrop[data-ready] {
+  opacity: 1;
 }
 
 /* De filmkorrel: een beeldje van 192 px met willekeurige, bijna doorzichtige puntjes (public/images/grain.png, 16 KB),
-   dat zich over het hele scherm herhaalt, boven de video en onder al de rest.
+   dat zich over het hele scherm herhaalt, boven de aurora en onder al de rest.
    Het vlak met de korrel (::before) is één tegel groter dan het scherm en verspringt 12 keer per seconde, zodat de
    korrel leeft zoals op film. Alleen het vlak verschuift: de browser hoeft niets opnieuw te tekenen.
    Het kader eromheen is precies zo groot als het scherm en snijdt de rest af, zodat de pagina nooit breder wordt. */
@@ -52,7 +38,7 @@
   image-rendering: pixelated;   /* scherpe puntjes, ook op een scherm met meer pixels */
 }
 
-/* Op Work zachter, net als de video */
+/* Op Work zachter, net als de aurora */
 .grain[data-soft] {
   opacity: 0.5;
 }
@@ -78,11 +64,6 @@
   62.5% { transform: translate(64px, 11px); }
   75% { transform: translate(147px, 90px); }
   87.5% { transform: translate(11px, 163px); }
-}
-
-/* Donker thema: de video is wit met grijze vlakken, dus omgekeerd */
-:global(:root[data-theme="dark"]) .backdrop {
-  filter: invert(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
