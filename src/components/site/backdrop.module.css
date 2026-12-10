@@ -72,3 +72,8 @@
     transition: none;
   }
 }
+
+/* Donker thema: de korrel is zwart, dus omgedraaid naar wit zodat hij ook op de donkere achtergrond leeft */
+:global(:root[data-theme="dark"]) .grain::before {
+  filter: invert(1);
+}

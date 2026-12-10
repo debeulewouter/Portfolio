@@ -30,11 +30,11 @@ export const metadata: Metadata = {
   verification: { google: "NzAsMbNBJ1QkLaqTabITk3KvWR8EtTfzunTGxrr4K6o" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "dark", themeColor: "#1f1f1f" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-arc-density="comfortable" className={`${inter.variable} ${geist.variable}`}>
+    <html lang="en" data-theme="dark" data-arc-density="comfortable" className={`${inter.variable} ${geist.variable}`}>
       <body>
         <Backdrop />
         <Header />
