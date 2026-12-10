@@ -424,6 +424,8 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       const video = hero.querySelector("video");
       const media = cardMedia(currentProject);
 
+      // Alles weer volledig zichtbaar, zodat het beeld zichtbaar terugvliegt naar zijn kaart
+      [intro, ...stepsOf()].forEach((panel) => panel.style.removeProperty("opacity"));
       flag(view, "instant", wentBack);
       flag(view, "open", false);
       holdBackdrop(false);
@@ -774,9 +776,34 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       placeSnaps(fits ? steps : []);
     }
 
-    // Scrol je naar het proces, dan krijgt de rij met het kruisje een achtergrond:
-    // zo schuiven de beelden eronderdoor en staat het kruisje nooit over een beeld.
+    // Gestapeld hebben de stappen geen eigen achtergrond: zo zie je de aurora erachter. Schuift de volgende stap
+    // erover, dan vervaagt de stap (of het project) eronder, zodat ze nooit door elkaar staan.
+    // Alleen doorzichtigheid verandert: de browser hoeft niets opnieuw op te bouwen.
+    let fadeFrame = 0;
+    function fadePanels() {
+      fadeFrame = 0;
+      const panels = [intro, ...stepsOf()];
+      if (!process.hasAttribute("data-stack")) {
+        panels.forEach((panel) => panel.style.removeProperty("opacity"));
+        return;
+      }
+      const stageHeight = visibleHeight() - bar.offsetHeight;
+      const bottom = bar.offsetHeight + stageHeight;
+      const tops = panels.map((panel) => panel.getBoundingClientRect().top);
+      panels.forEach((panel, index) => {
+        const next = tops[index + 1];
+        if (next === undefined) { panel.style.removeProperty("opacity"); return; }
+        const covered = Math.min(1, Math.max(0, (bottom - next) / stageHeight));
+        // Halverwege is de stap eronder al helemaal weg: zo staan ze nooit door elkaar
+        const opacity = Math.max(0, 1 - covered * 2);
+        panel.style.opacity = opacity >= 1 ? "" : opacity.toFixed(3);
+      });
+    }
+
+    // Scrol je naar het proces, dan vervagen de panelen eronder (zie fadePanels). Stapelt het proces niet, dan krijgt
+    // de rij met het kruisje een achtergrond, zodat het kruisje nooit over een beeld staat (zie de CSS).
     const onScroll = () => {
+      if (!fadeFrame) fadeFrame = requestAnimationFrame(fadePanels);
       const scrolled = page.scrollTop > 0;
       flag(view, "scrolled", scrolled);
       if (scrolled) stopNudge();
@@ -920,6 +947,7 @@ export function ProjectView({ projects, onShow, ref }: ProjectViewProps) {
       window.removeEventListener("popstate", onPopState);
       page.removeEventListener("wheel", onWheel);
       page.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(fadeFrame);
       page.removeEventListener("touchstart", onTouch);
       hero.removeEventListener("click", zoomIn);
       hero.removeEventListener("keydown", onHeroKey);

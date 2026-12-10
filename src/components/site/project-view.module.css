@@ -453,8 +453,7 @@
 }
 
 /* Gestapeld (op elk scherm): elke stap is een scherm hoog en blijft even staan (sticky, net onder de rij met het
-   kruisje). Scrol je verder, dan schuift de volgende stap er van onder overheen en bedekt hem: daarom heeft elke stap
-   een eigen achtergrond. Alleen de browser zelf doet dit, er draait geen script tijdens het scrollen.
+   kruisje). Scrol je verder, dan schuift de volgende stap er van onder overheen en vervaagt de stap eronder.
    Zonder data-stack (minder beweging, of een stap die niet op het scherm past) staan de stappen gewoon onder elkaar. */
 .process[data-stack] {
   --step-space: calc(1.5 * var(--nav-top));   /* minstens zoveel wit boven en onder het beeld van elke stap */
@@ -478,13 +477,9 @@
   min-height: var(--stage-height);
   margin-inline: calc(-1 * var(--margin));   /* de achtergrond loopt tot de randen van het scherm */
   padding-inline: calc(var(--margin) + 100% * (1 - var(--fit, 1)) / 2);   /* met --fit kleiner dan 1 wordt de inhoud smaller, in het midden */
-  background: var(--background);
-}
-
-/* Tijdens de hint (de pagina piept even naar stap 1) zijn de vlakken van de stappen doorzichtig. Anders schuift er
-   onderaan een wit vlak over de bewegende achtergrond terwijl je het project nog ziet. */
-.process[data-clear] .step {
-  background: transparent;
+  /* Geen eigen achtergrond: je ziet de aurora erachter. De stap eronder vervaagt terwijl deze erover schuift
+     (zie fadePanels in project-view.tsx), dus ze staan nooit door elkaar. */
+  will-change: opacity;
 }
 
 /* Scrollen per scherm. Met gestapelde stappen klikt de pagina vast op het project en op elke stap: je kunt niet
@@ -510,8 +505,10 @@
   scroll-snap-stop: always;
 }
 
-/* Gescrold naar het proces: de rij met het kruisje krijgt een achtergrond, de beelden schuiven eronderdoor */
-.project[data-scrolled] .bar {
+/* Staan de stappen gewoon onder elkaar (niet gestapeld) en scrol je erdoor, dan krijgt de rij met het kruisje een
+   achtergrond: de beelden schuiven eronderdoor en het kruisje staat nooit over een beeld. Gestapeld is dat niet nodig:
+   wat onder het kruisje schuift, vervaagt. */
+.project[data-scrolled]:has(.process:not([data-stack])) .bar {
   background: var(--background);
 }
 
@@ -544,7 +541,6 @@
 
   .bar {
     padding: calc(var(--nav-top) - 12px) var(--margin) 8px;
-    background: var(--background);   /* het beeld schuift eronderdoor en het kruisje staat nooit over je video */
   }
 
   .audio {
@@ -771,10 +767,6 @@
 
 /* Staande tablet: net als op een gsm het beeld over de volle breedte bovenaan en de tekst eronder */
 @media (min-width: 769px) and (max-width: 1200px) and (orientation: portrait) {
-  .bar {
-    background: var(--background);
-  }
-
   .intro {
     align-content: start;
     grid-template-columns: minmax(0, 1fr);
