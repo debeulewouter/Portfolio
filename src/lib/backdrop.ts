@@ -1,4 +1,4 @@
-// De inkt achter de site staat stil zolang een project open is: dan krijgt de projectvideo de grafische kaart
+// De aurora achter de site staat stil zolang een project open is: dan krijgt de projectvideo de grafische kaart
 // helemaal voor zich alleen en hapert hij niet.
 
 export interface BackdropControl {

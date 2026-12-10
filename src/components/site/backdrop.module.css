@@ -1,4 +1,4 @@
-/* De inkt (een canvas) ligt achter alles en vult het scherm. Hij verschijnt zacht zodra hij klaar is. */
+/* De aurora (een canvas) ligt achter alles en vult het scherm. Hij verschijnt zacht zodra hij klaar is. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -16,7 +16,7 @@
 }
 
 /* De filmkorrel: een beeldje van 192 px met willekeurige, bijna doorzichtige puntjes (public/images/grain.png, 16 KB),
-   dat zich over het hele scherm herhaalt, boven de inkt en onder al de rest.
+   dat zich over het hele scherm herhaalt, boven de aurora en onder al de rest.
    Het vlak met de korrel (::before) is één tegel groter dan het scherm en verspringt 12 keer per seconde, zodat de
    korrel leeft zoals op film. Alleen het vlak verschuift: de browser hoeft niets opnieuw te tekenen.
    Het kader eromheen is precies zo groot als het scherm en snijdt de rest af, zodat de pagina nooit breder wordt. */
@@ -38,7 +38,7 @@
   image-rendering: pixelated;   /* scherpe puntjes, ook op een scherm met meer pixels */
 }
 
-/* Op Work zachter, net als de inkt */
+/* Op Work zachter, net als de aurora */
 .grain[data-soft] {
   opacity: 0.5;
 }

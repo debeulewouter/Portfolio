@@ -3,23 +3,28 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { registerBackdrop } from "@/lib/backdrop";
-import { createInk, type InkHandle } from "@/lib/ink-fluid";
+import { createAurora, type BackdropHandle } from "@/lib/aurora";
 import { fillVideoStore } from "@/lib/video-store";
 import { pageOf } from "@/lib/routes";
 import styles from "./backdrop.module.css";
 
-// Hoe donker de inkt wordt (0 tot 1). Op Work zachter: daar spelen je eigen video's.
-const INTENSITY = 0.34;
-const INTENSITY_SOFT = 0.18;
+// Hoe sterk de kleur is (0 tot 1). Op Work zachter: daar spelen je eigen video's.
+const INTENSITY = 0.45;
+const INTENSITY_SOFT = 0.25;
+
+// De vijf kleuren van de aurora, van de ene band naar de volgende: blauw, paars, koraal, perzik, mint
+const COLORS = ["#6c8dff", "#b07cff", "#ff8a7a", "#ffc58a", "#5ccfc4"].map((hex) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255),
+);
 
 /**
- * De bewegende achtergrond: zachte inkt die traag rondwervelt en die je met de muis (of je vinger) kan roeren,
- * met een laagje fijne filmkorrel erover. De inkt rekent zichzelf uit op de grafische kaart (zie lib/ink-fluid.ts):
+ * De bewegende achtergrond: zachte kleurbanden die traag golven (een aurora) en rond de muis of je vinger wat
+ * meebuigen, met een laagje fijne filmkorrel erover. Alles wordt op de grafische kaart getekend (zie lib/aurora.ts):
  * geen video om te downloaden. Alles staat in de layout en loopt dus gewoon door als je van pagina wisselt.
  */
 export function Backdrop() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const ink = useRef<InkHandle | null>(null);
+  const aurora = useRef<BackdropHandle | null>(null);
   const page = pageOf(usePathname());
   const soft = page === "work";
 
@@ -29,31 +34,26 @@ export function Backdrop() {
     // Bij "minder beweging" één stil beeld
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Pas na de eerste tekenbeurt: de pagina zelf gaat voor
-    let handle: InkHandle | null = null;
+    let handle: BackdropHandle | null = null;
     const id = window.requestAnimationFrame(() => {
-      handle = createInk(canvas, { intensity: soft ? INTENSITY_SOFT : INTENSITY, still });
+      handle = createAurora(canvas, { intensity: soft ? INTENSITY_SOFT : INTENSITY, still, colors: COLORS });
       if (!handle) return;
-      ink.current = handle;
+      aurora.current = handle;
       canvas.dataset.ready = "";
       registerBackdrop(handle);
     });
 
-    // Licht of donker thema gewisseld? Dan de kleuren opnieuw lezen.
-    const observer = new MutationObserver(() => ink.current?.refreshColors());
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-accent", "class"] });
-
     return () => {
       window.cancelAnimationFrame(id);
-      observer.disconnect();
       registerBackdrop(null);
       handle?.destroy();
-      ink.current = null;
+      aurora.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    ink.current?.setIntensity(soft ? INTENSITY_SOFT : INTENSITY);
+    aurora.current?.setIntensity(soft ? INTENSITY_SOFT : INTENSITY);
   }, [soft]);
 
   // Video's op de achtergrond bewaren, pas als de pagina zelf helemaal geladen is zodat het niets in de weg zit
