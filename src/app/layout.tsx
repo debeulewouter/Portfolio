@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   verification: { google: "NzAsMbNBJ1QkLaqTabITk3KvWR8EtTfzunTGxrr4K6o" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "dark", themeColor: "#1f1f1f" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "dark", themeColor: "#2a2a2a" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
