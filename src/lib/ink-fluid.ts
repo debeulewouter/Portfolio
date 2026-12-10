@@ -2,7 +2,7 @@
 //
 // Hoe het werkt, in het kort:
 //   - een raster van snelheden (hoe de "vloeistof" stroomt) en een fijner raster met inkt die erin meedrijft;
-//   - elke beeld: inkt en snelheid schuiven mee met de stroming, kleine wervels worden wat versterkt zodat het krult,
+//   - elke beeld: inkt en snelheid schuiven mee met de stroming, kleine wervels worden heel licht versterkt zodat het zacht krult,
 //     en een drukberekening houdt de vloeistof samenhangend (anders lijkt het op uitlopende verf in plaats van rook);
 //   - de muis (of een vinger) duwt de vloeistof en laat inkt achter: hoe sneller, hoe meer;
 //   - beweegt er niets, dan roert een onzichtbaar punt traag rond zodat er altijd iets leeft.
@@ -142,13 +142,13 @@ uniform sampler2D dye;
 uniform vec3 ink, accent;
 uniform float intensity;
 void main() {
-  vec2 d = texture(dye, uv).rg;
-  float dx = texture(dye, uvR).r - texture(dye, uvL).r;
-  float dy = texture(dye, uvT).r - texture(dye, uvB).r;
-  vec3 normal = normalize(vec3(dx, dy, 0.12));
+  // Een zachte vervaging over vijf punten: geen harde randjes, ook niet als het beeld wordt uitgerekt
+  vec2 l = texture(dye, uvL).rg, r = texture(dye, uvR).rg, t = texture(dye, uvT).rg, b = texture(dye, uvB).rg;
+  vec2 d = (texture(dye, uv).rg * 4.0 + l + r + t + b) / 8.0;
+  vec3 normal = normalize(vec3(r.x - l.x, t.x - b.x, 0.5));
   float light = dot(normal, normalize(vec3(-0.45, 0.6, 0.65)));
-  float amount = 1.0 - exp(-d.r * 1.4);
-  float alpha = amount * intensity * (0.9 + 0.2 * light);
+  float amount = 1.0 - exp(-d.r * 1.6);
+  float alpha = amount * intensity * (0.96 + 0.08 * light);
   vec3 tone = mix(ink, accent, clamp(d.g / (d.r + 0.0001), 0.0, 1.0));
   color = vec4(tone * alpha, alpha);
 }`;
@@ -188,10 +188,10 @@ export function createInk(canvas: HTMLCanvasElement, options: InkOptions): InkHa
   // Zwevendekommagetallen in de rasters: zonder deze uitbreiding kan het niet
   if (!gl.getExtension("EXT_color_buffer_half_float") && !gl.getExtension("EXT_color_buffer_float")) return null;
 
-  // Een gsm of tablet krijgt een kleiner raster en tekent hooguit 30 keer per seconde tenzij je hem aanraakt
+  // Een gsm of tablet krijgt een kleiner raster
   const small = coarse() || Math.min(window.innerWidth, window.innerHeight) < 600;
   const SIM = small ? 64 : 112;          // cellen aan de korte kant voor de stroming
-  const DYE = small ? 256 : 400;         // cellen aan de korte kant voor de inkt
+  const DYE = small ? 320 : 512;         // cellen aan de korte kant voor de inkt
   const ITERATIONS = small ? 12 : 18;    // stappen in de drukberekening
   const RENDER_SCALE = 0.5;              // het canvas tekent op halve resolutie, de browser rekt het zacht uit
 
@@ -377,7 +377,7 @@ export function createInk(canvas: HTMLCanvasElement, options: InkOptions): InkHa
     u = use(vorticityP, simW, simH);
     bind(u.velocity, velocity.read);
     bind(u.curl, curl);
-    gl.uniform1f(u.strength, 18);
+    gl.uniform1f(u.strength, 4);
     gl.uniform1f(u.dt, dt);
     draw(velocity.write);
     velocity.swap();
@@ -413,7 +413,7 @@ export function createInk(canvas: HTMLCanvasElement, options: InkOptions): InkHa
     bind(u.source, velocity.read);
     gl.uniform2f(u.simTexel, 1 / simW, 1 / simH);
     gl.uniform1f(u.dt, dt);
-    gl.uniform4f(u.fade, 0.35, 0.35, 0, 0);
+    gl.uniform4f(u.fade, 0.25, 0.25, 0, 0);
     draw(velocity.write);
     velocity.swap();
 
@@ -450,7 +450,7 @@ export function createInk(canvas: HTMLCanvasElement, options: InkOptions): InkHa
       if (s.last) {
         const vx = ((x - s.last[0]) / dt) * simW;
         const vy = ((y - s.last[1]) / dt) * simH;
-        splat(x, y, vx * dt * 5 * ambientLevel, vy * dt * 5 * ambientLevel, 0.03 * dt * 60 * ambientLevel, 0.004);
+        splat(x, y, vx * dt * 5 * ambientLevel, vy * dt * 5 * ambientLevel, 0.03 * dt * 60 * ambientLevel, 0.008);
       }
       s.last = [x, y];
     }
@@ -489,9 +489,9 @@ export function createInk(canvas: HTMLCanvasElement, options: InkOptions): InkHa
   function loop(now: number) {
     frame = requestAnimationFrame(loop);
     const elapsed = now - previous;
-    // Hooguit 60 beelden per seconde (ook op een scherm van 120 Hz); op gsm 30 zolang je hem niet aanraakt
+    // Hooguit 60 beelden per seconde, ook op een scherm van 120 Hz
     const idle = now - lastTouch > 1200;
-    const budget = small && idle ? 32 : 15;
+    const budget = 15;
     if (elapsed < budget) return;
     previous = now;
     const dt = Math.min(elapsed / 1000, 1 / 30);
@@ -503,7 +503,7 @@ export function createInk(canvas: HTMLCanvasElement, options: InkOptions): InkHa
 
     if (ambientLevel > 0.02) ambient(dt);
     else stirrers.forEach((s) => { s.last = null; });
-    for (const [x, y, dx, dy, amount] of queue.splice(0)) splat(x, y, dx, dy, amount, 0.0022);
+    for (const [x, y, dx, dy, amount] of queue.splice(0)) splat(x, y, dx, dy, amount, 0.0045);
     step(dt);
     render();
   }
