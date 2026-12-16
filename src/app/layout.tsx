@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "@/components/arc/foundation.css";
 import "./globals.css";
-import { Backdrop } from "@/components/site/backdrop";
 import { Header } from "@/components/site/header";
 import { NAME, SITE, share } from "@/lib/site";
+import { VideoStoreFiller } from "@/components/site/video-store-filler";
 
 // De lettertypes staan in je eigen map (src/fonts): geen wachten op een andere server.
 // Arc gebruikt Geist voor grote koppen en Inter voor al de rest.
@@ -30,13 +30,14 @@ export const metadata: Metadata = {
   verification: { google: "NzAsMbNBJ1QkLaqTabITk3KvWR8EtTfzunTGxrr4K6o" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "dark", themeColor: "#2a2a2a" };
+// Een rustige, witte site: de projecten zijn het enige dat kleur geeft. De browserbalk op gsm kleurt mee.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "light", themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" data-arc-density="comfortable" className={`${inter.variable} ${geist.variable}`}>
+    <html lang="en" data-arc-density="comfortable" className={`${inter.variable} ${geist.variable}`}>
       <body>
-        <Backdrop />
+        <VideoStoreFiller />
         <Header />
         {children}
       </body>

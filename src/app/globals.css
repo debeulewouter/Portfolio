@@ -23,19 +23,6 @@ html {
   --media-corner: round;
 }
 
-/* Het donkere thema van de site, een stuk lichter dan Arc standaard (19%): een zacht antraciet in plaats van bijna zwart.
-   Vlakken en randen schuiven mee zodat ze even goed van de achtergrond loskomen. Hoger getal = lichter. */
-:root[data-theme="dark"] {
-  --background: oklch(27% 0 0);
-  --surface: oklch(29.5% 0 0);
-  --surface-raised: oklch(32% 0 0);
-  --surface-muted: oklch(34% 0 0);
-  --border: oklch(37% 0 0);
-  --border-subtle: oklch(33% 0 0);
-  --border-strong: oklch(48% 0 0);
-  --text-muted: oklch(70% 0 0);
-}
-
 @supports (corner-shape: squircle) {
   :root {
     --media-radius: calc(24 * var(--u-root));
@@ -118,7 +105,7 @@ video {
   white-space: nowrap;
 }
 
-/* Een geopend project is doorzichtig, zodat je ook daar de achtergrond ziet.
+/* Een geopend project heeft geen eigen vlak: het ligt op het wit van de pagina.
    Het menu en de carrousel eronder vervagen dan zelf, anders zie je ze erdoorheen. */
 .site-header,
 main {
